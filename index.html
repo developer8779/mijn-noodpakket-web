@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174c3c"><title>Mijn Noodpakket</title>
+<style>
+:root{--green:#174c3c;--mint:#e8f2ed;--ink:#17231e;--muted:#66736c;--line:#dce5df;--bg:#f5f7f5;--white:#fff;--orange:#c46b24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:white;padding:22px max(20px,calc((100% - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px}
+header h1{font-size:23px;margin:0}header p{margin:3px 0 0;color:#d4e5dc;font-size:13px}
+main{max-width:1080px;margin:24px auto;padding:0 18px 60px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button,.button{border:0;border-radius:10px;padding:11px 15px;background:var(--green);color:white;font-weight:650;cursor:pointer;font:inherit}
+button.secondary{background:var(--mint);color:var(--green)}button.ghost{background:transparent;color:var(--green);border:1px solid var(--line)}button.danger{background:#fff0eb;color:#a33d25}
+.tab[aria-selected=true]{background:var(--green);color:white}.tab{background:var(--mint);color:var(--green)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 18px}.stat,.panel,.item{background:white;border:1px solid var(--line);border-radius:15px;padding:16px}.stat strong{font-size:25px;display:block}.stat span,.muted{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}.panel h2{font-size:18px;margin:0 0 14px}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 5px}input,select{width:100%;padding:11px;border:1px solid #cbd8d0;border-radius:9px;background:white;color:var(--ink);font:inherit}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.item{display:flex;gap:13px;align-items:center;margin-bottom:10px}.photo{width:62px;height:62px;border-radius:11px;object-fit:cover;background:var(--mint);display:grid;place-items:center;font-size:30px;flex:none}
+.item-info{flex:1;min-width:0}.item-info strong{display:block}.item-info small{color:var(--muted)}.item-actions{display:flex;gap:6px;flex-wrap:wrap}
+.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:30px 12px}.pill{display:inline-block;background:var(--mint);color:var(--green);border-radius:99px;padding:3px 9px;font-size:12px;margin-top:5px}
+.notice{background:#fff7e9;border:1px solid #f0dfc0;border-radius:12px;padding:12px;font-size:13px;color:#68471e;margin-top:14px}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.item{align-items:flex-start}.item-actions{flex-direction:column}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><div><h1>🧰 Mijn Noodpakket</h1><p>Houd overzicht over je noodvoorraad, waar je die ook bewaart.</p></div><span id="saveState" style="font-size:12px;color:#d4e5dc">Lokaal opgeslagen</span></header>
+<main>
+<nav class="tabs" aria-label="Hoofdnavigatie">
+<button class="tab" data-tab="voorraad" aria-selected="true">Voorraad</button>
+<button class="tab" data-tab="locaties" aria-selected="false">Opslaglocaties</button>
+<button class="tab" data-tab="uitleg" aria-selected="false">Over deze app</button>
+</nav>
+<section id="voorraad">
+<div class="stats"><div class="stat"><strong id="countProducts">0</strong><span>Producten</span></div><div class="stat"><strong id="countUnits">0</strong><span>Verpakkingen</span></div><div class="stat"><strong id="countLocations">1</strong><span>Opslaglocaties</span></div></div>
+<div class="layout">
+<div class="panel"><h2>Mijn voorraad</h2><input id="filter" placeholder="Zoek een product of locatie…" aria-label="Zoek voorraad"><div id="inventory" style="margin-top:14px"></div></div>
+<div class="panel"><h2 id="formTitle">Product toevoegen</h2>
+<form id="productForm"><input type="hidden" id="editId">
+<label for="productName">Productnaam</label><input id="productName" required placeholder="Bijv. Tomatenblokjes">
+<div class="formgrid"><div><label for="quantity">Aantal verpakkingen</label><input id="quantity" type="number" min="0" step="1" value="1" required></div><div><label for="unit">Inhoud per verpakking</label><input id="unit" placeholder="Bijv. 400 g"></div></div>
+<div class="formgrid"><div><label for="category">Categorie</label><select id="category"><option>Voeding</option><option>Water</option><option>EHBO</option><option>Hygiëne</option><option>Verlichting</option><option>Overig</option></select></div><div><label for="location">Opslaglocatie</label><select id="location"></select></div></div>
+<label for="expiry">Houdbaar tot (optioneel)</label><input id="expiry" type="date">
+<label for="imageUrl">Foto-URL (optioneel)</label><input id="imageUrl" type="url" placeholder="Leeg laten voor automatische productfoto">
+<div class="actions"><button type="submit" id="submitBtn">Product opslaan</button><button type="button" class="ghost hidden" id="cancelEdit">Annuleren</button></div>
+</form>
+<div class="notice">Productfoto's: als je een foto-URL invult, gebruiken we die. Anders zoeken we bij Open Food Facts op de productnaam. Als er geen passende foto wordt gevonden, tonen we een categorie-icoon.</div>
+</div></div>
+</section>
+<section id="locaties" class="hidden"><div class="panel" style="max-width:600px"><h2>Opslaglocaties beheren</h2><p class="muted">Bijvoorbeeld keuken, kelder, schuur of auto.</p><form id="locationForm"><label for="newLocation">Nieuwe opslaglocatie</label><input id="newLocation" required placeholder="Bijv. Kelder"><div class="actions"><button>Locatie toevoegen</button></div></form><div id="locationList" style="margin-top:18px"></div></div></section>
+<section id="uitleg" class="hidden"><div class="panel" style="max-width:700px"><h2>Over Mijn Noodpakket</h2><p>Deze webapp helpt je je noodvoorraad bij te houden. Je kunt producten handmatig toevoegen, aantallen aanpassen en meerdere opslaglocaties beheren.</p><ul><li>Je gegevens worden lokaal in deze browser opgeslagen.</li><li>Er is geen account nodig.</li><li>Productfoto's worden optioneel opgehaald via Open Food Facts wanneer je online bent.</li></ul><p class="muted">Let op: browsergegevens kunnen verloren gaan als je de sitegegevens wist. Maak daarom regelmatig een export of back-up (exportfunctie volgt in een volgende iteratie).</p></div></section>
+</main>
+<script>
+const KEY='mijn-noodpakket-v2';
+const defaults={locations:['Keuken'],products:[]};
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||defaults}catch{state=defaults}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icons={Voeding:'🥫',Water:'💧',EHBO:'🩹',Hygiëne:'🧼',Verlichting:'🔦',Overig:'📦'};
+function save(){localStorage.setItem(KEY,JSON.stringify(state));$('saveState').textContent='Opgeslagen in deze browser';render()}
+function render(){
+$('countProducts').textContent=state.products.length;$('countUnits').textContent=state.products.reduce((n,p)=>n+(Number(p.quantity)||0),0);$('countLocations').textContent=state.locations.length;
+$('location').innerHTML=state.locations.map(l=>'<option>'+esc(l)+'</option>').join('');
+const q=$('filter').value.toLowerCase();
+const products=state.products.filter(p=>(p.name+' '+p.location+' '+p.category).toLowerCase().includes(q));
+$('inventory').innerHTML=products.length?products.map(p=>'<article class="item"><img class="photo" src="'+esc(p.image||'')+'" alt="" onerror="this.outerHTML=\'<div class=&quot;photo&quot;>'+icons[p.category]+'</div>\'"><div class="item-info"><strong>'+esc(p.name)+'</strong><small>'+esc(p.quantity)+' × '+esc(p.unit||'verpakking')+' · '+esc(p.location)+'</small><div><span class="pill">'+esc(p.category)+'</span>'+(p.expiry?'<small> · THT '+esc(p.expiry)+'</small>':'')+'</div></div><div class="item-actions"><button class="secondary" onclick="editProduct(\''+p.id+'\')">Wijzig</button><button class="danger" onclick="removeProduct(\''+p.id+'\')">Verwijder</button></div></article>').join(''):'<div class="empty">Nog geen producten. Voeg rechts je eerste product toe.</div>';
+$('locationList').innerHTML=state.locations.map(l=>'<div class="item"><div class="item-info"><strong>'+esc(l)+'</strong><small>'+state.products.filter(p=>p.location===l).length+' producten</small></div><button class="danger" onclick="removeLocation(\''+l.replace(/'/g,"\\'")+'\')" '+(state.locations.length===1?'disabled':'')+'>Verwijder</button></div>').join('');
+}
+function resetForm(){$('productForm').reset();$('editId').value='';$('quantity').value=1;$('formTitle').textContent='Product toevoegen';$('submitBtn').textContent='Product opslaan';$('cancelEdit').classList.add('hidden')}
+window.editProduct=id=>{const p=state.products.find(x=>x.id===id);if(!p)return;$('editId').value=id;$('productName').value=p.name;$('quantity').value=p.quantity;$('unit').value=p.unit;$('category').value=p.category;$('location').value=p.location;$('expiry').value=p.expiry||'';$('imageUrl').value=p.image||'';$('formTitle').textContent='Product wijzigen';$('submitBtn').textContent='Wijzigingen opslaan';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})};
+window.removeProduct=id=>{if(confirm('Dit product verwijderen?')){state.products=state.products.filter(p=>p.id!==id);save()}};
+window.removeLocation=l=>{if(state.locations.length<2)return;if(state.products.some(p=>p.location===l)){alert('Verplaats of verwijder eerst de producten op deze locatie.');return}if(confirm('Opslaglocatie verwijderen?')){state.locations=state.locations.filter(x=>x!==l);save()}};
+async function findImage(name){try{const u='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(name)+'&search_simple=1&action=process&json=1&page_size=5';const r=await fetch(u);const j=await r.json();const p=(j.products||[]).find(x=>x.image_front_small_url||x.image_url);return p?.image_front_small_url||p?.image_url||''}catch{return ''}}
+$('productForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('editId').value;const p={id:id||crypto.randomUUID(),name:$('productName').value.trim(),quantity:Number($('quantity').value),unit:$('unit').value.trim(),category:$('category').value,location:$('location').value,expiry:$('expiry').value,image:$('imageUrl').value.trim()};if(!p.image){$('submitBtn').disabled=true;$('submitBtn').textContent='Foto zoeken…';p.image=await findImage(p.name)}if(id){const i=state.products.findIndex(x=>x.id===id);if(i>=0)state.products[i]=p}else state.products.unshift(p);$('submitBtn').disabled=false;resetForm();save()});
+$('cancelEdit').onclick=resetForm;$('filter').oninput=render;
+$('locationForm').addEventListener('submit',e=>{e.preventDefault();const name=$('newLocation').value.trim();if(name&&!state.locations.some(x=>x.toLowerCase()===name.toLowerCase())){state.locations.push(name);$('newLocation').value='';save()}});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',String(x===b)));['voorraad','locaties','uitleg'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))});
+render();
+</script></body></html>
