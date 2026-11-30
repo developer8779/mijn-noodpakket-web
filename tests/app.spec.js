@@ -1,0 +1,58 @@
+const { test, expect } = require('@playwright/test');
+const fixture = {
+ family:{adults:2,children:1}, preferences:{notifications:true,reminder:true}, locations:['Voorraadkast','Garage'], extras:[], checked:[], shoppingChecked:[], shoppingRemoved:[], extraChecked:[],
+ products:[
+  {id:'water-1',name:'Drinkwater',category:'Water',quantity:3,amount:1,unit:'liter',expiry:'2027-12-01',location:'Voorraadkast'},
+  {id:'ehbo-1',name:'Pleisterset',category:'EHBO',quantity:1,amount:1,unit:'stuks',expiry:'2027-12-01',location:'Voorraadkast'},
+  {id:'licht-1',name:'Zaklamp',category:'Licht & communicatie',quantity:1,amount:1,unit:'stuks',expiry:'2027-12-01',location:'Garage'},
+  {id:'hygiene-1',name:'Zeep',category:'Hygiëne',quantity:2,amount:100,unit:'gram',expiry:'2027-12-01',location:'Garage'},
+  {id:'food-1',name:'Pasta',category:'Pasta, rijst & granen',quantity:2,amount:500,unit:'gram',expiry:'2027-12-01',location:'Voorraadkast'}
+ ]
+};
+test.beforeEach(async({page})=>{
+ await page.addInitScript(value=>localStorage.setItem('mijn-noodpakket-v3',JSON.stringify(value)),fixture);
+ page.on('dialog',d=>d.accept()); await page.goto('/');
+});
+test('zichtbare knoppen hebben actie en viewport loopt niet horizontaal over',async({page})=>{
+ const buttons=await page.locator('button:visible').evaluateAll(ns=>ns.map(b=>({text:b.innerText.trim(),type:b.type,handler:b.getAttribute('onclick')})));
+ const missing=buttons.filter(b=>!b.handler&&b.type!=='submit'); expect(missing,JSON.stringify(missing)).toEqual([]);
+ const placeholders=buttons.filter(b=>/^\s*alert\s*\(/.test(b.handler||'')); expect(placeholders,JSON.stringify(placeholders)).toEqual([]);
+ const d=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth})); expect(d.s).toBeLessThanOrEqual(d.w);
+});
+test('hoofdnavigatie en instellingenroute werken',async({page})=>{
+ for(const [label,heading] of [['Checklist','Checklist'],['Voorraad','Mijn voorraad'],['Houdbaarheid','Houdbaarheid'],['Meer','Instellingen']]){
+  await page.locator('nav.bottom button').filter({hasText:label}).click(); await expect(page.locator('.screen.active h2')).toHaveText(heading);
+ }
+ await page.locator('header .right').click(); await expect(page.locator('#instellingen')).toHaveClass(/active/);
+ await page.locator('nav.bottom button').filter({hasText:'Overzicht'}).click(); await expect(page.locator('#overzicht')).toHaveClass(/active/);
+});
+test('categoriekaarten openen juiste voorraad',async({page})=>{
+ for(const [i,title,item] of [[0,'Water','Drinkwater'],[2,'EHBO & medicijnen','Pleisterset'],[3,'Licht & communicatie','Zaklamp'],[4,'Hygiëne','Zeep']]){
+  await page.locator('#homeCategories .card').nth(i).click(); await expect(page.locator('#detailTitle')).toHaveText(title); await expect(page.locator('#detailContent')).toContainText(item); await page.locator('#detail .back').click();
+ }
+});
+test('product toevoegen, wijzigen, bewaren en verwijderen',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click(); await page.getByRole('button',{name:/Product toevoegen/}).click();
+ await page.locator('#pname').fill('Testmaaltijd'); await page.locator('#pcat').selectOption({label:'Soepen'}); await page.locator('#pqty').fill('4'); await page.locator('#pexpiry').fill('2028-05-01');
+ await page.locator('#productForm button[type=submit]').click(); await expect(page.locator('#inventoryList')).toContainText('Testmaaltijd');
+ await page.locator('#inventoryList').getByRole('button',{name:'Wijzig'}).first().click(); await page.locator('#pname').fill('Testmaaltijd aangepast'); await page.locator('#productForm button[type=submit]').click();
+ await page.reload(); await expect(page.locator('#inventoryList')).toContainText('Testmaaltijd aangepast');
+ await page.locator('#inventoryList').getByRole('button',{name:'×'}).last().click(); await expect(page.locator('#inventoryList')).not.toContainText('Testmaaltijd aangepast');
+});
+test('boodschappen afvinken, eigen item verwijderen en lijst downloaden',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click(); await page.getByRole('button',{name:/Boodschappenlijst openen/}).click();
+ const first=page.locator('#shoppingList input[type=checkbox]').first(); await first.check(); await expect(first.locator('..').locator('.grow')).toHaveClass(/done/);
+ await page.locator('#extraItem').fill('Extra rijst'); await page.locator('#extraItem').locator('..').getByRole('button',{name:'＋'}).click(); await expect(page.locator('#extras')).toContainText('Extra rijst');
+ const downloadPromise=page.waitForEvent('download'); await page.getByRole('button',{name:/Boodschappenlijst downloaden/}).click(); const download=await downloadPromise; expect(download.suggestedFilename()).toBe('boodschappenlijst.txt');
+ await page.locator('#extras').getByRole('button',{name:'×'}).click(); await expect(page.locator('#extras')).not.toContainText('Extra rijst');
+});
+test('gezin en voorkeuren worden bewaard',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click(); await page.locator('#adults').fill('3'); await page.locator('#children').fill('2');
+ await page.getByRole('button',{name:'Gezin opslaan'}).click(); await page.locator('#prefNotifications').uncheck(); await page.reload();
+ await expect(page.locator('#familySummary')).toContainText('3 volwassenen · 2 kinderen'); await expect(page.locator('#prefNotifications')).not.toBeChecked();
+});
+test('Info en Tips tabs wisselen',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click(); await page.getByRole('button',{name:'Info & Tips'}).click();
+ await page.getByRole('button',{name:'Productinfo'}).click(); await expect(page.locator('#productInfoContent')).toContainText('Drinkwater');
+ await page.getByRole('button',{name:'Tips',exact:true}).click(); await expect(page.locator('#tipsContent')).toContainText('3 liter water');
+});
