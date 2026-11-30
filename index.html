@@ -190,7 +190,7 @@ function categorySummaries(){
   return {...c,summary,percent:percent+'%'};
  });
 }
-function canonicalCategory(category){const c=norm(category);if(['groenten','peulvruchten','pasta, rijst & granen','soepen','conserven','fruit','vlees','vis','maaltijden'].some(x=>c===norm(x)))return 'Eten';if(['ehbo','ehbo & medicijnen','ehbo en gezondheid','ehbo/gezondheid','eerste hulp'].includes(c))return 'EHBO & gezondheid';if(c==='geld & documenten')return 'Documenten';return category||'Eten'}
+function canonicalCategory(category){const c=norm(category);if(['groenten','peulvruchten','pasta, rijst & granen','soepen','conserven','fruit','vlees','vis','maaltijden'].some(x=>c===norm(x)))return 'Eten';if(['ehbo','ehbo & medicijnen','ehbo en gezondheid','ehbo/gezondheid','eerste hulp'].includes(c))return 'EHBO & gezondheid';if(['geld & documenten','geld, documenten & persoonlijke spullen','documenten'].includes(c))return 'Documenten';return category||'Eten'}
 function showProductForCategory(category){currentCategory=canonicalCategory(category||'');editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;$('pcat').value=currentCategory;$('pimage').value='';$('productSubmit').textContent='Toevoegen';renderProductImage();show('product')}
 function showProductForCurrentCategory(){showProductForCategory(currentCategory)}
 function pct(){return adviceCompletion()}
