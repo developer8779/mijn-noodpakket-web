@@ -127,6 +127,9 @@ function adviceItemPresent(item){
   const itemCategory=norm(item.category);
   const isFoodItem=item.name==='Lang houdbaar eten'&&['groenten','peulvruchten','pasta, rijst & granen','soepen','conserven','fruit','vlees','vis','maaltijden'].some(x=>productCategory===norm(x));
   if(!isFoodItem&&productCategory!==itemCategory)return false;
+  const productName=norm(p.name);
+  // Batterijen die alleen in de omschrijving van een radio voorkomen zijn geen voorraad aan extra batterijen.
+  if(item.name==='Extra batterijen'&&/radio|noodradio/.test(productName))return false;
   const hay=norm(p.name+' '+p.category);
   return item.keys.some(k=>hay.includes(norm(k)));
  });
