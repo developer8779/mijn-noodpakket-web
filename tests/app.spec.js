@@ -173,9 +173,10 @@ test('baby- en huisdierbenodigdheden zijn afhankelijk van huishoudinstellingen',
  await expect(page.locator('#checklistItems')).toContainText('Babyvoeding');
  await expect(page.locator('#checklistItems')).toContainText('Luiers en babyverzorging');
  await expect(page.locator('#checklistItems')).toContainText('Dierenvoeding');
- await page.getByRole('button',{name:/EHBO-doos toevoegen/i}).click();
+ await page.locator('#checklistItems .listrow').filter({hasText:'EHBO-doos'}).getByRole('button',{name:/Toevoegen/}).click();
  await expect(page.locator('#productIconPreview')).toHaveText('🧰');
  await page.locator('#product .back').click();
- await page.getByRole('button',{name:/Zaklamp toevoegen/i}).click();
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ await page.locator('#checklistItems .listrow').filter({hasText:'Zaklamp'}).getByRole('button',{name:/Toevoegen/}).click();
  await expect(page.locator('#productIconPreview')).toHaveText('🔦');
 });
