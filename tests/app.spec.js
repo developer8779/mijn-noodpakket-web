@@ -73,7 +73,8 @@ test('overzichtscategorieen openen de juiste voorraad en kiezen de juiste produc
   else {await expect(page.locator('#detailTitle')).toHaveText(c.title);await expect(page.locator('#detailContent')).toContainText(c.product);await page.locator('#detail .btn.block').click();}
   await expect(page.locator('#pcat')).toHaveValue(c.category);
   await page.locator('#product .back').click();
-  await page.locator('#overzicht').waitFor({state:'visible'}).catch(()=>{});
+  await page.locator('nav.bottom button').filter({hasText:'Overzicht'}).click();
+
  }
 });
 
