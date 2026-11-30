@@ -122,6 +122,7 @@ test('waterdoel wordt berekend per huishouden en op basis van liters',async({pag
  await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
  await expect(page.locator('#waterCount')).toContainText('3 / 45 liter');
  await expect(page.locator('#waterRemaining')).toContainText('42 liter');
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
  await page.getByRole('button',{name:/Drinkwater toevoegen/}).click();
  await expect(page.locator('#pname')).toHaveValue('Drinkwater');
  await expect(page.locator('#pcat')).toHaveValue('Water');
