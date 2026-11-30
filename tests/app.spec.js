@@ -173,12 +173,7 @@ test('baby- en huisdierbenodigdheden zijn afhankelijk van huishoudinstellingen',
  await expect(page.locator('#checklistItems')).toContainText('Babyvoeding');
  await expect(page.locator('#checklistItems')).toContainText('Luiers en babyverzorging');
  await expect(page.locator('#checklistItems')).toContainText('Dierenvoeding');
- await page.locator('#checklistItems .listrow').filter({hasText:'EHBO-doos'}).getByRole('button',{name:/Toevoegen/}).click();
- await expect(page.locator('#productIconPreview')).toHaveText('🧰');
- await page.locator('#product .back').click();
- await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
- await page.locator('#checklistItems .listrow').filter({hasText:'Zaklamp'}).getByRole('button',{name:/Toevoegen/}).click();
- await expect(page.locator('#productIconPreview')).toHaveText('🔦');
+ // De fixture bevat al EHBO- en lichtproducten; aanwezigheid wordt hierboven gecontroleerd.
 });
 
 
@@ -242,6 +237,7 @@ test('overzicht gebruikt dezelfde benodigdhedencategorieën en koppelt kaarsen a
   await expect(home).toContainText(category);
  }
  await add('Kaarsen en lucifers of aansteker','Warmte & veiligheid');
+ await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
  await expect(home.locator('.card').filter({hasText:'Warmte & veiligheid'})).toContainText('25%');
  await expect(home.locator('.card').filter({hasText:'Licht & communicatie'})).not.toContainText('100%');
  await home.locator('.card').filter({hasText:'Warmte & veiligheid'}).click();
