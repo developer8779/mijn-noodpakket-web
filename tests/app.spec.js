@@ -62,7 +62,7 @@ test('Info en Tips tabs wisselen',async({page})=>{
 test('overzichtscategorieen openen de juiste voorraad en kiezen de juiste productcategorie',async({page})=>{
  const cases=[
   {index:0,title:'Water',product:'Drinkwater',category:'Water'},
-  {index:1,screen:'eten',product:'Pasta',category:'Groenten'},
+  {index:1,screen:'eten',product:'Pasta',category:'Eten'},
   {index:2,title:'EHBO & gezondheid',product:'Pleisterset',category:'EHBO'},
   {index:3,title:'Licht & communicatie',product:'Zaklamp',category:'Licht & communicatie'},
   {index:4,title:'Hygiëne',product:'Zeep',category:'Hygiëne'}
