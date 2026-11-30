@@ -51,3 +51,14 @@ Automatische Chromium-tests draaien voor:
 
 ## Bugregistratie
 Per bug noteren: uniek nummer, scherm/route, schermformaat, reproduceerstappen, verwacht resultaat, werkelijk resultaat, ernst (blokkerend/hoog/middel/laag), schermafbeelding of log, status en commit waarin opgelost.
+
+
+## Aanvullende acceptatiecriteria — persoonlijke benodigdheden
+- [ ] Baby-instelling uit: babyvoeding en luiers/babyverzorging worden niet getoond.
+- [ ] Baby-instelling aan: babyvoeding en luiers/babyverzorging worden getoond.
+- [ ] Huisdieren uit: dierenvoeding wordt niet getoond.
+- [ ] Huisdieren aan: dierenvoeding wordt getoond.
+- [ ] Drinkwater gebruikt dezelfde kaart- en lijstvormgeving als de overige checklistcategorieën.
+- [ ] Alle adviesproducten hebben een herkenbaar productpictogram; het juiste pictogram verschijnt ook in het productformulier bij Toevoegen.
+- [ ] Alle checklistcategorieën zijn ook beschikbaar als categorie in Mijn voorraad.
+- [ ] Instellingen blijven bewaard na verversen en passen de benodigdheden direct aan.
