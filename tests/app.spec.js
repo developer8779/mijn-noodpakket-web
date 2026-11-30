@@ -304,3 +304,20 @@ test('overzicht toont water slechts één keer als gewone categoriekaart',async(
  await expect(page.locator('#overzicht')).not.toContainText('Drinkwater voor 72 uur');
  await expect(page.locator('#overzicht')).not.toContainText('id="waterSummary"');
 });
+
+
+test('radio op batterijen vinkt extra batterijen niet af',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();
+ await page.getByRole('button',{name:/Product toevoegen/}).click();
+ await page.locator('#pname').fill('Radio op batterijen of opwindbaar');
+ await page.locator('#pcat').selectOption({label:'Licht & communicatie'});
+ await page.locator('#pexpiry').fill('2028-12-01');
+ await page.locator('#productForm button[type=submit]').click();
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ const list=page.locator('#checklistItems');
+ const radio=list.locator('.listrow').filter({hasText:'Radio op batterijen of opwindbaar'});
+ const batteries=list.locator('.listrow').filter({hasText:'Extra batterijen'});
+ await expect(radio).toContainText('In je voorraad gevonden');
+ await expect(batteries).toContainText('Nog niet teruggevonden in je voorraad');
+ await expect(batteries.getByRole('button',{name:/Toevoegen/})).toBeVisible();
+});
