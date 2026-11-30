@@ -64,11 +64,32 @@ const $=id=>document.getElementById(id), icons={'Peulvruchten':'🥫','Groenten'
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));render();window.scrollTo(0,0)}
 function cancelProduct(){editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;show('voorraad')}
+function norm(s){return String(s||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')}
+function categoryMatches(p,key){const c=norm(p.category),n=norm(p.name);const rules={
+ water:/water|drank/.test(c)||/water|drinkwater|mineraalwater/.test(n),
+ eten:['peulvruchten','groenten','pasta, rijst & granen','soepen','water'].some(x=>c===norm(x))||/eten|drinken/.test(c),
+ ehbo:/ehbo|eerste hulp|medicijn|medicatie/.test(c)||/ehbo|verband|pleister|ontsmet|pijnstiller|medicijn|medicatie|thermometer/.test(n),
+ licht:/licht|communicatie|elektr/.test(c)||/zaklamp|lamp|radio|batterij|powerbank|noodradio|kaars/.test(n),
+ hygiene:/hygiene|verzorg/.test(c)||/zeep|tandpasta|tandenborstel|desinfect|toiletpapier|vochtige doek/.test(n)
+ };return !!rules[key]}
+function fmtNumber(n){return Number(n.toFixed(2)).toLocaleString('nl-NL',{maximumFractionDigits:2})}
+function formatDate(value){if(!value)return '—';const m=String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:value}
+function formatMonth(value){const [y,m]=value.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
+function categorySummaries(){
+ const all=[{key:'water',title:'Water',icon:'💧'},{key:'eten',title:'Eten & drinken',icon:'🍴'},{key:'ehbo',title:'EHBO & medicijnen',icon:'✚'},{key:'licht',title:'Licht & communicatie',icon:'🔦'},{key:'hygiene',title:'Hygiëne',icon:'🧴'}];
+ return all.map(c=>{const ps=data.products.filter(p=>categoryMatches(p,c.key));let amount=0,summary='',percent=0;
+ if(c.key==='water'){amount=ps.reduce((n,p)=>n+(Number(p.quantity)||0)*(Number(p.amount)||0)*(p.unit==='ml'?.001:p.unit==='liter'?1:0),0);summary=fmtNumber(amount)+' / 18 liter';percent=Math.min(100,Math.round(amount/18*100))}
+ else if(c.key==='eten'){amount=ps.reduce((n,p)=>n+(Number(p.quantity)||0)*(Number(p.amount)||0)*(p.unit==='kg'?1:p.unit==='gram'?.001:p.unit==='liter'?1:p.unit==='ml'?.001:0),0);summary=fmtNumber(amount)+' / 4 kg';percent=Math.min(100,Math.round(amount/4*100))}
+ else {summary=ps.length+' producten';percent=Math.min(100,Math.round(ps.length/5*100))}
+ return {...c,summary,percent:percent+'%'};});
+}
+function showProductForCategory(category){currentCategory=category||'';editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;if(currentCategory)$('pcat').value=currentCategory;show('product')}
+function showProductForCurrentCategory(){showProductForCategory(currentCategory)}
 function pct(){return Math.min(100,Math.round(data.products.length/10*100))}
 function render(){const p=pct();$('percent').textContent=p+'%';$('mainMeter').style.setProperty('--pct',p+'%');if($('adults'))$('adults').value=data.family.adults;if($('children'))$('children').value=data.family.children;if($('prefNotifications'))$('prefNotifications').checked=data.preferences.notifications!==false;if($('prefReminder'))$('prefReminder').checked=data.preferences.reminder!==false;if($('familySummary'))$('familySummary').innerHTML='👨‍👩‍👧 <strong>'+data.family.adults+' volwassenen · '+data.family.children+' kinderen</strong>';
-const cats=[['Water','💧','9 / 18 liter','50%','water'],['Eten & drinken','🍴','3,1 van 4 kg','78%','eten'],['EHBO & medicijnen','✚','Compleet','100%','ehbo'],['Licht & communicatie','🔦','Compleet','100%','licht'],['Hygiëne','🧴','Compleet','100%','detail']];
-$('homeCategories').innerHTML=cats.map(c=>'<div class="card metric" role="button" tabindex="0" style="cursor:pointer" onclick="openDetail(\''+c[4]+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openDetail(\''+c[4]+'\')"><span class="emoji">'+c[1]+'</span><div class="info"><strong>'+c[0]+'</strong><small>'+c[2]+'</small></div><b>'+c[3]+' ›</b></div>').join('');
-$('waterCount').textContent='9 / 18 liter';const selectedLocation=$('plocation').value;$('plocation').innerHTML=data.locations.map(l=>'<option>'+esc(l)+'</option>').join('');if(data.locations.includes(selectedLocation))$('plocation').value=selectedLocation;
+const summaries=categorySummaries();
+$('homeCategories').innerHTML=summaries.map(c=>'<div class="card metric" role="button" tabindex="0" style="cursor:pointer" onclick="openDetail(\\''+c.key+'\\')" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\')openDetail(\\''+c.key+'\\')"><span class="emoji">'+c.icon+'</span><div class="info"><strong>'+c.title+'</strong><small>'+c.summary+'</small></div><b>'+c.percent+' ›</b></div>').join('');
+$('waterCount').textContent=summaries.find(c=>c.key==='water')?.summary||'0 / 18 liter';const selectedLocation=$('plocation').value;$('plocation').innerHTML=data.locations.map(l=>'<option>'+esc(l)+'</option>').join('');if(data.locations.includes(selectedLocation))$('plocation').value=selectedLocation;
 $('locations').innerHTML=data.locations.map((l,i)=>'<div class="listrow">⌂ <div class="grow">'+esc(l)+'</div><div class="mini-actions"><button class="btn secondary" onclick="editLocation('+i+')">Wijzig</button><button class="btn danger" onclick="removeLocationAt('+i+')">Verwijder</button></div></div>').join('');
 renderInventory();renderFood();renderChecklist();renderExpiry('soon');renderShopping();$('extras').innerHTML=data.extras.map((x,i)=>'<div class="listrow"><input type="checkbox" class="check" '+(data.extraChecked.includes(i)?'checked':'')+' onchange="toggleExtra('+i+',this.checked)"> <div class="grow '+(data.extraChecked.includes(i)?'done':'')+'">'+esc(x)+'</div><button class="btn danger" onclick="removeExtra('+i+')">×</button></div>').join('');
 }
