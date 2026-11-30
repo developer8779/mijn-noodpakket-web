@@ -157,3 +157,25 @@ test('boodschappenlijst toont alleen actuele tekorten uit de advieslijst',async(
  await expect(page.locator('#shoppingList')).toContainText('Radio op batterijen of opwindbaar');
  await expect(page.locator('#shoppingList')).not.toContainText('Water (min. 18 liter)');
 });
+
+
+test('baby- en huisdierbenodigdheden zijn afhankelijk van huishoudinstellingen',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await expect(page.locator('#hasBaby')).not.toBeChecked();
+ await expect(page.locator('#hasPets')).not.toBeChecked();
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ await expect(page.locator('#checklistItems')).not.toContainText('Babyvoeding');
+ await expect(page.locator('#checklistItems')).not.toContainText('Dierenvoeding');
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await page.locator('#hasBaby').check(); await page.locator('#hasPets').check();
+ await page.getByRole('button',{name:'Gezin opslaan'}).click();
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ await expect(page.locator('#checklistItems')).toContainText('Babyvoeding');
+ await expect(page.locator('#checklistItems')).toContainText('Luiers en babyverzorging');
+ await expect(page.locator('#checklistItems')).toContainText('Dierenvoeding');
+ await page.getByRole('button',{name:/EHBO-doos toevoegen/i}).click();
+ await expect(page.locator('#productIconPreview')).toHaveText('🧰');
+ await page.locator('#product .back').click();
+ await page.getByRole('button',{name:/Zaklamp toevoegen/i}).click();
+ await expect(page.locator('#productIconPreview')).toHaveText('🔦');
+});
