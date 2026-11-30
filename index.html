@@ -167,7 +167,7 @@ const adviceGroups=[
  ]}
 ];
 function waterLiters(){return data.products.filter(p=>categoryMatches(p,'water')).reduce((n,p)=>n+(Number(p.quantity)||0)*(Number(p.amount)||0)*(p.unit==='ml'?.001:p.unit==='liter'?1:0),0)}
-function babyCount(){if(!data.family.hasBaby)return 0;const ages=Array.isArray(data.family.childAges)?data.family.childAges:[];return Math.max(1,ages.filter(age=>Number(age)===0).length)}
+function babyCount(){const ages=Array.isArray(data.family.childAges)?data.family.childAges:[],ageZeroCount=ages.filter(age=>Number(age)===0).length;return Math.max(ageZeroCount,data.family.hasBaby?1:0)}
 function waterTarget(){const adults=Math.max(1,Number(data.family.adults)||1),children=Math.max(0,Number(data.family.children)||0),babies=babyCount();return (adults+Math.max(0,children-babies))*9+babies*3}
 // Calorievoorraad telt alleen producten met bekende voedingswaarde mee.
 function foodCalories(){return data.products.filter(p=>categoryMatches(p,'eten')&&Number.isFinite(Number(p.caloriesPer100))&&p.caloriesPer100!==''&&Number(p.caloriesPer100)>=0).reduce((n,p)=>{const unit=String(p.unit||''),basis=p.caloriesBasis||(['ml','liter'].includes(unit)?'100ml':'100g');const factor=basis==='100ml'?(unit==='ml'?0.01:unit==='liter'?10:0):(unit==='gram'?0.01:unit==='kg'?10:0);return n+Number(p.caloriesPer100)*(Number(p.quantity)||0)*(Number(p.amount)||0)*factor},0)}
