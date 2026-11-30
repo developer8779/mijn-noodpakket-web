@@ -59,7 +59,7 @@ const seed={family:{adults:2,children:1},locations:['Voorraadkast','Garage','Aut
 {id:'g',name:'Rijst',category:'Pasta, rijst & granen',quantity:1,amount:1000,unit:'gram',expiry:'2027-11-01',location:'Voorraadkast'},
 {id:'h',name:'Soep',category:'Soepen',quantity:3,amount:800,unit:'gram',expiry:'2026-12-10',location:'Garage'}
 ],extras:[],checked:[],shoppingChecked:[]};
-let data;let editingId=null;try{data=JSON.parse(localStorage.getItem(KEY))||seed}catch(e){data=seed}data.family=data.family||{adults:2,children:1};data.shoppingChecked=data.shoppingChecked||[];data.shoppingRemoved=data.shoppingRemoved||[];data.extras=data.extras||[];data.locations=data.locations||seed.locations;data.products=data.products||[];
+let data;let editingId=null;try{data=JSON.parse(localStorage.getItem(KEY))||seed}catch(e){data=seed}data.family=data.family||{adults:2,children:1};data.shoppingChecked=data.shoppingChecked||[];data.shoppingRemoved=data.shoppingRemoved||[];data.extraChecked=data.extraChecked||[];data.extras=data.extras||[];data.locations=data.locations||seed.locations;data.products=data.products||[];
 const $=id=>document.getElementById(id), icons={'Peulvruchten':'🥫','Groenten':'🥬','Pasta, rijst & granen':'🍝','Soepen':'🍲','Water':'💧','EHBO':'🩹','Hygiëne':'🧼','Overig':'📦'};
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));render();window.scrollTo(0,0)}
@@ -70,7 +70,7 @@ const cats=[['Water','💧','9 / 18 liter','50%','water'],['Eten & drinken','�
 $('homeCategories').innerHTML=cats.map(c=>'<div class="card metric" role="button" tabindex="0" style="cursor:pointer" onclick="openDetail(\''+c[4]+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openDetail(\''+c[4]+'\')"><span class="emoji">'+c[1]+'</span><div class="info"><strong>'+c[0]+'</strong><small>'+c[2]+'</small></div><b>'+c[3]+' ›</b></div>').join('');
 $('waterCount').textContent='9 / 18 liter';$('plocation').innerHTML=data.locations.map(l=>'<option>'+esc(l)+'</option>').join('');
 $('locations').innerHTML=data.locations.map((l,i)=>'<div class="listrow">⌂ <div class="grow">'+esc(l)+'</div><div class="mini-actions"><button class="btn secondary" onclick="editLocation('+i+')">Wijzig</button><button class="btn danger" onclick="removeLocationAt('+i+')">Verwijder</button></div></div>').join('');
-renderInventory();renderFood();renderChecklist();renderExpiry('soon');renderShopping();$('extras').innerHTML=data.extras.map((x,i)=>'<div class="listrow"><input type="checkbox" class="check" onchange="this.nextElementSibling.classList.toggle(\'done\',this.checked)"> <div class="grow">'+esc(x)+'</div><button class="btn danger" onclick="removeExtra('+i+')">×</button></div>').join('');
+renderInventory();renderFood();renderChecklist();renderExpiry('soon');renderShopping();$('extras').innerHTML=data.extras.map((x,i)=>'<div class="listrow"><input type="checkbox" class="check" '+(data.extraChecked.includes(i)?'checked':'')+' onchange="toggleExtra('+i+',this.checked)"> <div class="grow '+(data.extraChecked.includes(i)?'done':'')+'">'+esc(x)+'</div><button class="btn danger" onclick="removeExtra('+i+')">×</button></div>').join('');
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function productIcon(p){return icons[p.category]||'📦'}
@@ -85,7 +85,8 @@ function renderShopping(){let needs=[['Water (min. 18 liter)','💧'],['Bruine b
 function addExtra(){let v=$('extraItem').value.trim();if(v){data.extras.push(v);$('extraItem').value='';save()}}
 function toggleShopping(i,on){data.shoppingChecked=on?[...new Set([...data.shoppingChecked,i])]:data.shoppingChecked.filter(x=>x!==i);save()}
 function removeShopping(i){data.shoppingRemoved=[...new Set([...data.shoppingRemoved,i])];data.shoppingChecked=data.shoppingChecked.filter(x=>x!==i);save()}
-function removeExtra(i){data.extras.splice(i,1);save()}
+function removeExtra(i){data.extras.splice(i,1);data.extraChecked=data.extraChecked.filter(x=>x!==i).map(x=>x>i?x-1:x);save()}
+function toggleExtra(i,on){data.extraChecked=on?[...new Set([...data.extraChecked,i])]:data.extraChecked.filter(x=>x!==i);save()}
 function saveFamily(){data.family={adults:Math.max(1,Number($('adults').value)||1),children:Math.max(0,Number($('children').value)||0)};save();alert('Gezinssamenstelling opgeslagen.')}
 function editLocation(i){const old=data.locations[i];if(old===undefined)return;const next=prompt('Nieuwe naam voor deze opslaglocatie:',old);if(next===null)return;const name=next.trim();if(!name)return alert('De naam mag niet leeg zijn.');if(data.locations.some((x,j)=>j!==i&&x.toLowerCase()===name.toLowerCase()))return alert('Deze locatie bestaat al.');data.locations[i]=name;data.products.forEach(p=>{if(p.location===old)p.location=name});save()}
 function removeLocationAt(i){const loc=data.locations[i];if(!loc)return;if(data.locations.length<2)return alert('Je moet minimaal één opslaglocatie houden.');if(data.products.some(p=>p.location===loc))return alert('Verplaats eerst de producten op deze locatie.');if(confirm('Opslaglocatie '+loc+' verwijderen?')){data.locations.splice(i,1);save()}}
