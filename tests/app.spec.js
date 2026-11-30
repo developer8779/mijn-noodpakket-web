@@ -226,3 +226,25 @@ test('licht en communicatie toont 100 procent als alle vier adviesproducten aanw
  for(const name of ['Radio op batterijen','Zaklamp','Extra batterijen','Powerbank']) await add(name);
  await expect(page.locator('#homeCategories .card').filter({hasText:'Licht & communicatie'})).toContainText('100%');
 });
+
+
+test('overzicht gebruikt dezelfde benodigdhedencategorieën en koppelt kaarsen aan warmte',async({page})=>{
+ const add=async(name,category)=>{
+  await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();
+  await page.getByRole('button',{name:/Product toevoegen/}).click();
+  await page.locator('#pname').fill(name);
+  await page.locator('#pcat').selectOption({label:category});
+  await page.locator('#pexpiry').fill('2028-12-01');
+  await page.locator('#productForm button[type=submit]').click();
+ };
+ const home=page.locator('#homeCategories');
+ for(const category of ['Water','Eten & drinken','Licht & communicatie','EHBO & gezondheid','Hygiëne','Warmte & veiligheid','Geld, documenten & persoonlijke spullen']){
+  await expect(home).toContainText(category);
+ }
+ await add('Kaarsen en lucifers of aansteker','Warmte & veiligheid');
+ await expect(home.locator('.card').filter({hasText:'Warmte & veiligheid'})).toContainText('25%');
+ await expect(home.locator('.card').filter({hasText:'Licht & communicatie'})).not.toContainText('100%');
+ await home.locator('.card').filter({hasText:'Warmte & veiligheid'}).click();
+ await expect(page.locator('#detailTitle')).toHaveText('Warmte & veiligheid');
+ await expect(page.locator('#detailContent')).toContainText('Kaarsen en lucifers of aansteker');
+});
