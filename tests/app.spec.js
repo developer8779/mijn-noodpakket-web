@@ -207,7 +207,7 @@ test('waterdetail wijzigen en verwijderen werken en detail blijft actueel',async
 });
 
 test('eten en drinken toont uitsluitend etenproducten met wijzig- en verwijderknoppen',async({page})=>{
- await page.locator('#homeCategories .card').filter({hasText:'Eten & drinken'}).click();
+ await page.locator('#homeCategories .card').filter({hasText:'Eten'}).click();
  await expect(page.locator('#foodList')).toContainText('Pasta');
  await expect(page.locator('#foodList')).not.toContainText('Drinkwater');
  await expect(page.locator('#foodList')).not.toContainText('2027');
@@ -233,7 +233,7 @@ test('overzicht gebruikt dezelfde benodigdhedencategorieën en koppelt kaarsen a
   await page.locator('#productForm button[type=submit]').click();
  };
  const home=page.locator('#homeCategories');
- for(const category of ['Water','Eten & drinken','Licht & communicatie','EHBO & gezondheid','Hygiëne','Warmte & veiligheid','Geld, documenten & persoonlijke spullen']){
+ for(const category of ['Water','Eten','Licht & communicatie','EHBO & gezondheid','Hygiëne','Warmte & veiligheid','Geld, documenten & persoonlijke spullen']){
   await expect(home).toContainText(category);
  }
  await add('Kaarsen en lucifers of aansteker','Warmte & veiligheid');
@@ -243,4 +243,38 @@ test('overzicht gebruikt dezelfde benodigdhedencategorieën en koppelt kaarsen a
  await home.locator('.card').filter({hasText:'Warmte & veiligheid'}).click();
  await expect(page.locator('#detailTitle')).toHaveText('Warmte & veiligheid');
  await expect(page.locator('#detailContent')).toContainText('Kaarsen en lucifers of aansteker');
+});
+
+
+test('benodigdheden heeft gelijke categoriekaarten en luiers staan onder hygiëne',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await page.locator('#hasBaby').check();
+ await page.getByRole('button',{name:'Gezin opslaan'}).click();
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ const cards=page.locator('#checklistItems > .card');
+ await expect(cards.nth(0).locator('h3')).toHaveText('💧 Water');
+ await expect(cards.nth(1).locator('h3')).toHaveText('🥫 Eten');
+ const hygiene=cards.filter({hasText:'Luiers en babyverzorging'});
+ await expect(hygiene.locator('h3')).toHaveText('🧼 Hygiëne');
+ await expect(hygiene).toContainText('Luiers en babyverzorging');
+ await expect(cards.filter({hasText:'Babyvoeding'})).toHaveCount(0);
+});
+
+test('houdbaarheidswaarschuwingen tonen maximaal 14 dagen en maand uitklappen wijzigt dit niet',async({page})=>{
+ const future20= new Date(); future20.setDate(future20.getDate()+20);
+ const future20Str=[future20.getFullYear(),String(future20.getMonth()+1).padStart(2,'0'),String(future20.getDate()).padStart(2,'0')].join('-');
+ await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();
+ await page.getByRole('button',{name:/Product toevoegen/}).click();
+ await page.locator('#pname').fill('Product over twintig dagen');
+ await page.locator('#pcat').selectOption({label:'Overig'});
+ await page.locator('#pexpiry').fill(future20Str);
+ await page.locator('#productForm button[type=submit]').click();
+ await page.locator('nav.bottom button').filter({hasText:'Houdbaarheid'}).click();
+ await expect(page.locator('#expiryList')).not.toContainText('Product over twintig dagen');
+ const firstMonth=page.locator('#expiryMonths button.listrow').first();
+ await firstMonth.click();
+ await expect(page.locator('#expiryMonths')).toContainText('Product over twintig dagen');
+ await expect(page.locator('#expiryList')).not.toContainText('Product over twintig dagen');
+ await page.locator('#houdbaarheid .seg button').filter({hasText:'Alles'}).click();
+ await expect(page.locator('#expiryList')).toContainText('Product over twintig dagen');
 });
