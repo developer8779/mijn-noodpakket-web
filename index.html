@@ -168,6 +168,9 @@ const adviceGroups=[
 ];
 function waterLiters(){return data.products.filter(p=>categoryMatches(p,'water')).reduce((n,p)=>n+(Number(p.quantity)||0)*(Number(p.amount)||0)*(p.unit==='ml'?.001:p.unit==='liter'?1:0),0)}
 function waterTarget(){return (Math.max(1,Number(data.family.adults)||1)+Math.max(0,Number(data.family.children)||0))*3*3}
+// Calorievoorraad telt alleen producten met bekende voedingswaarde mee.
+function foodCalories(){return data.products.filter(p=>categoryMatches(p,'eten')&&Number.isFinite(Number(p.caloriesPer100))&&p.caloriesPer100!==''&&Number(p.caloriesPer100)>=0).reduce((n,p)=>{const unit=String(p.unit||''),basis=p.caloriesBasis||(['ml','liter'].includes(unit)?'100ml':'100g');const factor=basis==='100ml'?(unit==='ml'?0.01:unit==='liter'?10:0):(unit==='gram'?0.01:unit==='kg'?10:0);return n+Number(p.caloriesPer100)*(Number(p.quantity)||0)*(Number(p.amount)||0)*factor},0)}
+function foodTarget(){const people=Math.max(1,Number(data.family.adults)||1)+Math.max(0,Number(data.family.children)||0);return people*2000*3}
 function adviceItemPresent(item){
  if(item.name==='Contant geld')return cashAmount()>0;
  return data.products.some(p=>{
@@ -182,7 +185,7 @@ function adviceItemPresent(item){
   return item.keys.some(k=>hay.includes(norm(k)));
  });
 }
-function adviceCompletion(){const items=adviceGroups.flatMap(g=>g.items).filter(i=>!i.optional||(i.forBaby&&data.family.hasBaby)||(i.forPets&&data.family.hasPets));const itemScore=items.reduce((n,i)=>n+(i.name==='Contant geld'?cashRatio():(adviceItemPresent(i)?1:0)),0);const waterRatio=Math.min(1,waterLiters()/waterTarget());return Math.round((waterRatio+itemScore)/(items.length+1)*100)}
+function adviceCompletion(){const items=adviceGroups.flatMap(g=>g.items).filter(i=>!i.optional||(i.forBaby&&data.family.hasBaby)||(i.forPets&&data.family.hasPets));const itemScore=items.reduce((n,i)=>n+(i.name==='Contant geld'?cashRatio():i.name==='Lang houdbaar eten'?Math.min(1,foodCalories()/foodTarget()):(adviceItemPresent(i)?1:0)),0);const waterRatio=Math.min(1,waterLiters()/waterTarget());return Math.round((waterRatio+itemScore)/(items.length+1)*100)}
 function fmtNumber(n){return Number(n.toFixed(2)).toLocaleString('nl-NL',{maximumFractionDigits:2})}
 function formatDate(value){if(!value)return '—';if(value==='NVT')return 'N.v.t.';const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:value}
 function parseExpiryDisplay(value){const m=String(value||'').trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(!m)return '';const d=Number(m[1]),mo=Number(m[2]),y=Number(m[3]);const date=new Date(y,mo-1,d);return date.getFullYear()===y&&date.getMonth()===mo-1&&date.getDate()===d?y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0'):''}
@@ -218,9 +221,10 @@ function categorySummaries(){
    summary=fmtNumber(amount)+' / '+fmtNumber(target)+' liter';
    percent=Math.min(100,Math.round(amount/target*100));
   } else if(c.key==='eten'){
-   const amount=ps.reduce((n,p)=>n+(Number(p.quantity)||0)*(Number(p.amount)||0)*(p.unit==='kg'?1:p.unit==='gram'?.001:p.unit==='liter'?1:p.unit==='ml'?.001:0),0);
-   summary=fmtNumber(amount)+' kg voorraad';
-   percent=Math.min(100,Math.round(amount/4*100));
+   const calories=foodCalories(),target=foodTarget();
+   const known=ps.filter(p=>Number.isFinite(Number(p.caloriesPer100))&&p.caloriesPer100!==''&&Number(p.caloriesPer100)>=0).length;
+   summary=fmtNumber(Math.round(calories))+' / '+fmtNumber(target)+' kcal (3 dagen)'+(known<ps.length?' · '+(ps.length-known)+' zonder kcal-info':'');
+   percent=Math.min(100,Math.round(calories/target*100));
   } else {
    const relevant=(c.group?.items||[]).filter(i=>!i.optional||(i.forBaby&&data.family.hasBaby)||(i.forPets&&data.family.hasPets));
    const complete=relevant.reduce((n,i)=>n+(i.name==='Contant geld'?cashRatio():(adviceItemPresent(i)?1:0)),0);
