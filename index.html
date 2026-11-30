@@ -66,6 +66,9 @@ function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.to
 function cancelProduct(){editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;$('productSubmit').textContent='Toevoegen';$('pimage').value='';renderProductImage();show(productReturnScreen||'voorraad')}
 function norm(s){return String(s||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function resolvedProductCategory(p){
+ const name=norm(p.name);
+ const matched=adviceGroups.flatMap(g=>g.items).find(item=>item.keys.some(k=>name.includes(norm(k))));
+ if(matched&&!(matched.name==='Extra batterijen'&&/radio|noodradio/.test(name)))return matched.category==='EHBO'?'EHBO & gezondheid':matched.category==='Geld & documenten'?'Geld, documenten & persoonlijke spullen':matched.category;
  const c=norm(p.category||'Overig');
  if(c==='ehbo')return 'EHBO & gezondheid';
  if(['groenten','peulvruchten','pasta, rijst & granen','soepen','conserven','fruit','vlees','vis','maaltijden'].some(x=>c===norm(x)))return 'Eten';
