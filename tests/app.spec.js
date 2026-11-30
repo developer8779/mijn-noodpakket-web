@@ -35,9 +35,9 @@ test('product toevoegen, wijzigen, bewaren en verwijderen',async({page})=>{
  await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click(); await page.getByRole('button',{name:/Product toevoegen/}).click();
  await page.locator('#pname').fill('Testmaaltijd'); await page.locator('#pcat').selectOption({label:'Soepen'}); await page.locator('#pqty').fill('4'); await page.locator('#pexpiry').fill('2028-05-01');
  await page.locator('#productForm button[type=submit]').click(); await expect(page.locator('#inventoryList')).toContainText('Testmaaltijd');
- await page.locator('#inventoryList').getByRole('button',{name:'Wijzig'}).first().click(); await page.locator('#pname').fill('Testmaaltijd aangepast'); await page.locator('#productForm button[type=submit]').click();
+ const originalRow=page.locator('#inventoryList .listrow').filter({hasText:'Testmaaltijd'}); await originalRow.getByRole('button',{name:'Wijzig'}).click(); await page.locator('#pname').fill('Testmaaltijd aangepast'); await page.locator('#productForm button[type=submit]').click();
  await page.reload(); await expect(page.locator('#inventoryList')).toContainText('Testmaaltijd aangepast');
- const productRow=page.locator('#inventoryList .listrow').filter({hasText:'Testmaaltijd aangepast'}); const deleteButton=productRow.locator('button[onclick^="del("]'); await expect(deleteButton).toBeVisible(); const dialogHandled=page.waitForEvent('dialog').then(dialog=>dialog.accept()); await deleteButton.click(); await dialogHandled; await expect(page.locator('#inventoryList')).not.toContainText('Testmaaltijd aangepast');
+ await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click(); const productRow=page.locator('#inventoryList .listrow').filter({hasText:'Testmaaltijd aangepast'}); const deleteButton=productRow.locator('button[onclick^="del("]'); await expect(deleteButton).toBeVisible(); const dialogHandled=page.waitForEvent('dialog').then(dialog=>dialog.accept()); await deleteButton.click(); await dialogHandled; await expect(page.locator('#inventoryList')).not.toContainText('Testmaaltijd aangepast');
 });
 test('boodschappen afvinken, eigen item verwijderen en lijst downloaden',async({page})=>{
  await page.locator('nav.bottom button').filter({hasText:'Meer'}).click(); await page.getByRole('button',{name:/Boodschappenlijst openen/}).click();
