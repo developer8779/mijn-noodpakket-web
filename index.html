@@ -64,7 +64,7 @@ const $=id=>document.getElementById(id), icons={'Peulvruchten':'🥫','Groenten'
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));render();window.scrollTo(0,0)}
 function cancelProduct(){editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;show('voorraad')}
-function norm(s){return String(s||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')}
+function norm(s){return String(s||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function categoryMatches(p,key){const c=norm(p.category),n=norm(p.name);const rules={
  water:/water|drank/.test(c)||/water|drinkwater|mineraalwater/.test(n),
  eten:['peulvruchten','groenten','pasta, rijst & granen','soepen','water'].some(x=>c===norm(x))||/eten|drinken/.test(c),
@@ -73,7 +73,7 @@ function categoryMatches(p,key){const c=norm(p.category),n=norm(p.name);const ru
  hygiene:/hygiene|verzorg/.test(c)||/zeep|tandpasta|tandenborstel|desinfect|toiletpapier|vochtige doek/.test(n)
  };return !!rules[key]}
 function fmtNumber(n){return Number(n.toFixed(2)).toLocaleString('nl-NL',{maximumFractionDigits:2})}
-function formatDate(value){if(!value)return '—';const m=String(value).match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:value}
+function formatDate(value){if(!value)return '—';const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:value}
 function formatMonth(value){const [y,m]=value.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
 function categorySummaries(){
  const all=[{key:'water',title:'Water',icon:'💧'},{key:'eten',title:'Eten & drinken',icon:'🍴'},{key:'ehbo',title:'EHBO & medicijnen',icon:'✚'},{key:'licht',title:'Licht & communicatie',icon:'🔦'},{key:'hygiene',title:'Hygiëne',icon:'🧴'}];
