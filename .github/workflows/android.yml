@@ -38,7 +38,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon -p android :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
