@@ -151,7 +151,7 @@ function cashAmount(){return data.products.filter(p=>isCashProduct(p)&&p.unit===
 function cashTarget(){return Math.max(1,Number(data.family.adults)||1)*70+Math.max(0,Number(data.family.children)||0)*30}
 function cashRatio(){return Math.min(1,cashAmount()/cashTarget())}
 function formatStockAmount(p){const qty=Number(p.quantity)||0,amount=Number(p.amount)||0,unit=String(p.unit||'');if(unit==='EUR (€)')return '€ '+fmtNumber(qty*amount);if(unit==='stuks'&&amount===1)return qty+' stuks';return qty+' × '+fmtNumber(amount)+' '+unit}
-function updateProductFields(){const cash=$('punit').value==='EUR (€)'||/contant geld|cash|bankbiljetten/i.test($('pname').value);$('pexpiryDisplay').required=!cash;$('expiryLabel').textContent=cash?'Houdbaar tot (optioneel)':'Houdbaar tot *';$('pamountLabel').textContent=$('punit').value==='EUR (€)'?'Bedrag per verpakking (€)':'Inhoud per verpakking';if(cash&&$('punit').value!=='EUR (€)')$('punit').value='EUR (€)'}
+function updateProductFields(){const cash=$('punit').value==='EUR (€)'||/contant geld|cash|bankbiljetten/i.test($('pname').value);if(cash&&$('punit').value!=='EUR (€)')$('punit').value='EUR (€)';$('pexpiryDisplay').required=!cash;$('expiryLabel').textContent=cash?'Houdbaar tot (optioneel)':'Houdbaar tot *';$('pamountLabel').textContent=$('punit').value==='EUR (€)'?'Bedrag per verpakking (€)':'Inhoud per verpakking'}
 function formatMonth(value){const [y,m]=value.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
 function categorySummaries(){
  const groupByTitle=title=>adviceGroups.find(g=>g.title===title);
