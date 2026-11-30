@@ -279,3 +279,28 @@ test('houdbaarheidswaarschuwingen tonen maximaal 14 dagen en maand uitklappen wi
  await page.locator('#houdbaarheid .seg button').filter({hasText:'Alles'}).click();
  await expect(page.locator('#expiryList')).toContainText('Product over twintig dagen');
 });
+
+
+test('producten uit Overig worden aan hun adviescategorie gekoppeld en tellen mee',async({page})=>{
+ const add=async(name)=>{await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();await page.getByRole('button',{name:/Product toevoegen/}).click();await page.locator('#pname').fill(name);await page.locator('#pcat').selectOption({label:'Overig'});await page.locator('#pexpiry').fill('2028-12-01');await page.locator('#productForm button[type=submit]').click()};
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await page.locator('#hasBaby').check();
+ await page.getByRole('button',{name:'Gezin opslaan'}).click();
+ await add('Luiers en babyverzorging');
+ await add('Fluitje');
+ await add('Kaarsen en lucifers of aansteker');
+ await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
+ await expect(page.locator('#homeCategories .card').filter({hasText:'Hygiëne'})).toContainText('1 van 4 benodigdheden');
+ await expect(page.locator('#homeCategories .card').filter({hasText:'Warmte & veiligheid'})).toContainText('2 van 4 benodigdheden');
+ await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();
+ await expect(page.locator('#inventoryList')).toContainText('Hygiëne');
+ await expect(page.locator('#inventoryList')).toContainText('Warmte & veiligheid');
+ await expect(page.locator('#inventoryList')).not.toContainText('Overig');
+});
+
+test('overzicht toont water slechts één keer als gewone categoriekaart',async({page})=>{
+ const home=page.locator('#homeCategories');
+ await expect(home.locator('.card').filter({hasText:'Water'})).toHaveCount(1);
+ await expect(page.locator('#overzicht')).not.toContainText('Drinkwater voor 72 uur');
+ await expect(page.locator('#overzicht')).not.toContainText('id="waterSummary"');
+});
