@@ -180,3 +180,49 @@ test('baby- en huisdierbenodigdheden zijn afhankelijk van huishoudinstellingen',
  await page.locator('#checklistItems .listrow').filter({hasText:'Zaklamp'}).getByRole('button',{name:/Toevoegen/}).click();
  await expect(page.locator('#productIconPreview')).toHaveText('🔦');
 });
+
+
+test('baby- en huisdierkeuzes zijn zichtbaar, klikbaar en blijven bewaard',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await expect(page.locator('#hasBaby')).toBeVisible();
+ await expect(page.locator('#hasPets')).toBeVisible();
+ await page.locator('#hasBaby').check();
+ await page.locator('#hasPets').check();
+ await page.getByRole('button',{name:'Gezin opslaan'}).click();
+ await page.reload();
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await expect(page.locator('#hasBaby')).toBeChecked();
+ await expect(page.locator('#hasPets')).toBeChecked();
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ await expect(page.locator('#checklistItems')).toContainText('Babyvoeding');
+ await expect(page.locator('#checklistItems')).toContainText('Dierenvoeding');
+});
+
+test('waterdetail wijzigen en verwijderen werken en detail blijft actueel',async({page})=>{
+ await page.locator('#homeCategories .card').filter({hasText:'Water'}).click();
+ const row=page.locator('#detailContent .listrow').filter({hasText:'Drinkwater'});
+ await row.getByRole('button',{name:'Wijzig'}).click();
+ await page.locator('#pname').fill('Drinkwater aangepast');
+ await page.locator('#productForm button[type=submit]').click();
+ await expect(page.locator('#detailContent')).toContainText('Drinkwater aangepast');
+ const updated=page.locator('#detailContent .listrow').filter({hasText:'Drinkwater aangepast'});
+ const dialog=page.waitForEvent('dialog').then(d=>d.accept());
+ await updated.getByRole('button',{name:'Verwijder'}).click(); await dialog;
+ await expect(page.locator('#detailContent')).not.toContainText('Drinkwater aangepast');
+});
+
+test('eten en drinken toont uitsluitend etenproducten met wijzig- en verwijderknoppen',async({page})=>{
+ await page.locator('#homeCategories .card').filter({hasText:'Eten & drinken'}).click();
+ await expect(page.locator('#foodList')).toContainText('Pasta');
+ await expect(page.locator('#foodList')).not.toContainText('Drinkwater');
+ await expect(page.locator('#foodList')).not.toContainText('2027');
+ const row=page.locator('#foodList .listrow').filter({hasText:'Pasta'});
+ await expect(row.getByRole('button',{name:'Wijzig'})).toBeVisible();
+ await expect(row.getByRole('button',{name:'Verwijder'})).toBeVisible();
+});
+
+test('licht en communicatie toont 100 procent als alle vier adviesproducten aanwezig zijn',async({page})=>{
+ const add=async(name)=>{await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();await page.getByRole('button',{name:/Product toevoegen/}).click();await page.locator('#pname').fill(name);await page.locator('#pcat').selectOption({label:'Licht & communicatie'});await page.locator('#pexpiry').fill('2028-12-01');await page.locator('#productForm button[type=submit]').click()};
+ for(const name of ['Radio op batterijen','Zaklamp','Extra batterijen','Powerbank']) await add(name);
+ await expect(page.locator('#homeCategories .card').filter({hasText:'Licht & communicatie'})).toContainText('100%');
+});
