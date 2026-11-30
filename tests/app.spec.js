@@ -24,7 +24,7 @@ test('hoofdnavigatie en instellingenroute werken',async({page})=>{
   await page.locator('nav.bottom button').filter({hasText:label}).click(); await expect(page.locator('.screen.active h2')).toHaveText(heading);
  }
  await page.locator('header .right').click(); await expect(page.locator('#instellingen')).toHaveClass(/active/);
- await page.locator('nav.bottom button').filter({hasText:'Overzicht'}).click(); await expect(page.locator('#overzicht')).toHaveClass(/active/);
+ await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click(); await expect(page.locator('#overzicht')).toHaveClass(/active/);
 });
 test('categoriekaarten openen juiste voorraad',async({page})=>{
  for(const [i,title,item] of [[0,'Water','Drinkwater'],[2,'EHBO & medicijnen','Pleisterset'],[3,'Licht & communicatie','Zaklamp'],[4,'Hygiëne','Zeep']]){
@@ -73,7 +73,7 @@ test('overzichtscategorieen openen de juiste voorraad en kiezen de juiste produc
   else {await expect(page.locator('#detailTitle')).toHaveText(c.title);await expect(page.locator('#detailContent')).toContainText(c.product);await page.locator('#detail .btn.block').click();}
   await expect(page.locator('#pcat')).toHaveValue(c.category);
   await page.locator('#product .back').click();
-  await page.locator('nav.bottom button').filter({hasText:'Overzicht'}).click();
+  await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
 
  }
 });
