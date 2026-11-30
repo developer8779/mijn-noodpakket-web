@@ -171,7 +171,8 @@ function categorySummaries(){
   return {...c,summary,percent:percent+'%'};
  });
 }
-function showProductForCategory(category){currentCategory=category||'';editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;$('pcat').value=currentCategory||'Eten';$('pimage').value='';$('productSubmit').textContent='Toevoegen';renderProductImage();show('product')}
+function canonicalCategory(category){const c=norm(category);if(['groenten','peulvruchten','pasta, rijst & granen','soepen','conserven','fruit','vlees','vis','maaltijden'].some(x=>c===norm(x)))return 'Eten';if(c==='ehbo')return 'EHBO & gezondheid';if(c==='geld & documenten')return 'Geld, documenten & persoonlijke spullen';return category||'Eten'}
+function showProductForCategory(category){currentCategory=canonicalCategory(category||'');editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;$('pcat').value=currentCategory;$('pimage').value='';$('productSubmit').textContent='Toevoegen';renderProductImage();show('product')}
 function showProductForCurrentCategory(){showProductForCategory(currentCategory)}
 function pct(){return adviceCompletion()}
 function render(){const p=pct();$('percent').textContent=p+'%';$('mainMeter').style.setProperty('--pct',p+'%');if($('adults'))$('adults').value=data.family.adults;if($('children'))$('children').value=data.family.children;if($('hasBaby'))$('hasBaby').checked=!!data.family.hasBaby;if($('hasPets'))$('hasPets').checked=!!data.family.hasPets;if($('prefNotifications'))$('prefNotifications').checked=data.preferences.notifications!==false;if($('prefReminder'))$('prefReminder').checked=data.preferences.reminder!==false;if($('familySummary'))$('familySummary').innerHTML='👨‍👩‍👧 <strong>'+data.family.adults+' volwassenen · '+data.family.children+' kinderen</strong>';
