@@ -257,7 +257,8 @@ test('benodigdheden heeft gelijke categoriekaarten en luiers staan onder hygiën
  const hygiene=cards.filter({hasText:'Luiers en babyverzorging'});
  await expect(hygiene.locator('h3')).toHaveText('🧼 Hygiëne');
  await expect(hygiene).toContainText('Luiers en babyverzorging');
- await expect(cards.filter({hasText:'Babyvoeding'})).toHaveCount(0);
+ await expect(cards.nth(1)).toContainText('Babyvoeding');
+ await expect(cards.nth(1)).not.toContainText('Luiers en babyverzorging');
 });
 
 test('houdbaarheidswaarschuwingen tonen maximaal 14 dagen en maand uitklappen wijzigt dit niet',async({page})=>{
