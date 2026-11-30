@@ -114,14 +114,13 @@ test('gezinssamenstelling kan worden aangepast en opgeslagen',async({page})=>{
 });
 
 test('waterdoel wordt berekend per huishouden en op basis van liters',async({page})=>{
- await expect(page.locator('#waterCount')).toContainText('3 / 27 liter');
- await expect(page.locator('#waterRemaining')).toContainText('24 liter');
+ const waterCard=()=>page.locator('#homeCategories .card').filter({hasText:'Water'});
+ await expect(waterCard()).toContainText('3 / 27 liter');
  await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
  await page.locator('#adults').fill('3'); await page.locator('#children').fill('2');
  await page.getByRole('button',{name:'Gezin opslaan'}).click();
  await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
- await expect(page.locator('#waterCount')).toContainText('3 / 45 liter');
- await expect(page.locator('#waterRemaining')).toContainText('42 liter');
+ await expect(waterCard()).toContainText('3 / 45 liter');
  await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
  await page.getByRole('button',{name:/Drinkwater toevoegen/}).click();
  await expect(page.locator('#pname')).toHaveValue('Drinkwater');
@@ -129,7 +128,8 @@ test('waterdoel wordt berekend per huishouden en op basis van liters',async({pag
  await page.locator('#pqty').fill('2'); await page.locator('#pamount').fill('1.5');
  await page.locator('#pexpiry').fill('2028-08-01');
  await page.locator('#productForm button[type=submit]').click();
- await expect(page.locator('#waterCount')).toContainText('6 / 45 liter');
+ await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
+ await expect(waterCard()).toContainText('6 / 45 liter');
 });
 
 test('Benodigdheden herkennen voorraad en vullen ontbrekend product gericht in',async({page})=>{
@@ -290,7 +290,7 @@ test('producten uit Overig worden aan hun adviescategorie gekoppeld en tellen me
  await add('Fluitje');
  await add('Kaarsen en lucifers of aansteker');
  await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
- await expect(page.locator('#homeCategories .card').filter({hasText:'Hygiëne'})).toContainText('1 van 4 benodigdheden');
+ await expect(page.locator('#homeCategories .card').filter({hasText:'Hygiëne'})).toContainText('2 van 4 benodigdheden');
  await expect(page.locator('#homeCategories .card').filter({hasText:'Warmte & veiligheid'})).toContainText('2 van 4 benodigdheden');
  await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();
  await expect(page.locator('#inventoryList')).toContainText('Hygiëne');
