@@ -88,7 +88,7 @@ test('decimale inhoud en Nederlandse datumnotatie worden correct getoond',async(
  await page.locator('#pexpiry').fill('2028-05-09');
  await page.locator('#productForm button[type=submit]').click();
  await expect(page.locator('#inventoryList')).toContainText('09-05-2028');
- await expect(page.locator('#inventoryList')).toContainText('1.25 liter');
+ await expect(page.locator('#inventoryList')).toContainText('1,25 liter');
 });
 
 test('houdbaarheidsmaanden klappen uit met producten en Nederlandse datums',async({page})=>{
