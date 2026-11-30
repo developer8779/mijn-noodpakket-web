@@ -134,7 +134,7 @@ function categorySummaries(){
  const all=[
   {key:'water',title:'Water',icon:'💧'},
   {key:'eten',title:'Eten & drinken',icon:'🍴'},
-  ...adviceGroups.map((g,index)=>({key:['eten','licht','ehbo','hygiene','warmte','geld'][index],title:g.title,icon:g.icon,group:g}))
+  ...adviceGroups.slice(1).map((g,index)=>({key:['licht','ehbo','hygiene','warmte','geld'][index],title:g.title,icon:g.icon,group:g}))
  ];
  return all.map(c=>{
   const ps=data.products.filter(p=>categoryMatches(p,c.key));
