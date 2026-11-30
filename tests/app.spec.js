@@ -11,7 +11,7 @@ const fixture = {
 };
 test.beforeEach(async({page})=>{
  await page.addInitScript(value=>{if(!localStorage.getItem('mijn-noodpakket-v3'))localStorage.setItem('mijn-noodpakket-v3',JSON.stringify(value))},fixture);
- page.on('dialog',async d=>{await d.accept()}); await page.route('https://world.openfoodfacts.org/**',route=>route.abort()); await page.goto('/');
+ await page.route('https://world.openfoodfacts.org/**',route=>route.abort()); await page.goto('/');
 });
 test('zichtbare knoppen hebben actie en viewport loopt niet horizontaal over',async({page})=>{
  const buttons=await page.locator('button:visible').evaluateAll(ns=>ns.map(b=>({text:b.innerText.trim(),type:b.type,handler:b.getAttribute('onclick')})));
