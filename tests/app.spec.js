@@ -11,7 +11,7 @@ const fixture = {
 };
 test.beforeEach(async({page})=>{
  await page.addInitScript(value=>{if(!localStorage.getItem('mijn-noodpakket-v3'))localStorage.setItem('mijn-noodpakket-v3',JSON.stringify(value))},fixture);
- page.on('dialog',d=>d.accept()); await page.route('https://world.openfoodfacts.org/**',route=>route.abort()); await page.goto('/');
+ page.on('dialog',async d=>{await d.accept()}); await page.route('https://world.openfoodfacts.org/**',route=>route.abort()); await page.goto('/');
 });
 test('zichtbare knoppen hebben actie en viewport loopt niet horizontaal over',async({page})=>{
  const buttons=await page.locator('button:visible').evaluateAll(ns=>ns.map(b=>({text:b.innerText.trim(),type:b.type,handler:b.getAttribute('onclick')})));
@@ -37,7 +37,7 @@ test('product toevoegen, wijzigen, bewaren en verwijderen',async({page})=>{
  await page.locator('#productForm button[type=submit]').click(); await expect(page.locator('#inventoryList')).toContainText('Testmaaltijd');
  await page.locator('#inventoryList').getByRole('button',{name:'Wijzig'}).first().click(); await page.locator('#pname').fill('Testmaaltijd aangepast'); await page.locator('#productForm button[type=submit]').click();
  await page.reload(); await expect(page.locator('#inventoryList')).toContainText('Testmaaltijd aangepast');
- const productRow=page.locator('#inventoryList .listrow').filter({hasText:'Testmaaltijd aangepast'}); await productRow.locator('button[onclick^="del("]').click(); await expect(page.locator('#inventoryList')).not.toContainText('Testmaaltijd aangepast');
+ const productRow=page.locator('#inventoryList .listrow').filter({hasText:'Testmaaltijd aangepast'}); const deleteButton=productRow.locator('button[onclick^="del("]'); await expect(deleteButton).toBeVisible(); const dialogHandled=page.waitForEvent('dialog').then(dialog=>dialog.accept()); await deleteButton.click(); await dialogHandled; await expect(page.locator('#inventoryList')).not.toContainText('Testmaaltijd aangepast');
 });
 test('boodschappen afvinken, eigen item verwijderen en lijst downloaden',async({page})=>{
  await page.locator('nav.bottom button').filter({hasText:'Meer'}).click(); await page.getByRole('button',{name:/Boodschappenlijst openen/}).click();
