@@ -277,7 +277,28 @@ async function stopBarcodeScanner(){
  if($('stopBarcodeScan'))$('stopBarcodeScan').classList.add('hidden');
 }
 function productMode(m){if(m!=='barcode')stopBarcodeScanner();$('manualTab').classList.toggle('active',m==='manual');$('barcodeTab').classList.toggle('active',m==='barcode');$('barcodeBox').classList.toggle('hidden',m!=='barcode')}
-async function lookupBarcode(){let code=$('pbarcode').value.trim();if(!code)return alert('Vul eerst een barcode in.');setBarcodeStatus('Product wordt opgezocht…');try{let r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json');let j=await r.json();if(j.status===1){const p=j.product||{};const dutchName=(p.product_name_nl||p.product_name||'').trim();$('pname').value=dutchName||p.product_name_en||'';$('pimage').value=p.image_front_url||p.image_front_small_url||'';if(p.quantity&&!$('pamount').value)$('pamount').value=p.quantity;renderProductImage();updateProductFields();setBarcodeStatus($('pname').value?'Product gevonden. Controleer de naam, afbeelding en overige gegevens.':'Barcode gevonden, maar er is geen productnaam beschikbaar. Vul deze zelf in.');}else setBarcodeStatus('Geen product gevonden. Vul de gegevens handmatig in.',true)}catch(e){setBarcodeStatus('Barcode opzoeken lukt niet. Controleer je internetverbinding.',true)}}
+function parseOFFQuantity(value){
+ if(!value)return null;
+ const s=String(value).toLowerCase().replace(/,/g,'.').replace(/\\s+/g,' ').trim();
+ const unitPattern='(kg|kilograms?|g|gr|grams?|ml|millilit(?:er|re)s?|cl|l|lit(?:er|re)s?|pcs|pieces?|stuks?)';
+ let m=s.match(new RegExp('^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*(?:x|×)\\\\s*(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*'+unitPattern+'\\\\b','i'));
+ let amount,unit;
+ if(m){amount=Number(m[1])*Number(m[2]);unit=m[3]}
+ else{
+  m=s.match(new RegExp('^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*'+unitPattern+'\\\\b','i'));
+  if(!m)return null;
+  amount=Number(m[1]);unit=m[2];
+ }
+ if(!Number.isFinite(amount)||amount<=0)return null;
+ if(/^(kg|kilogram|kilograms)$/.test(unit))return {amount,unit:'kg'};
+ if(/^(g|gr|gram|grams)$/.test(unit))return {amount,unit:'gram'};
+ if(/^(ml|milliliter|milliliters|millilitre|millilitres)$/.test(unit))return {amount,unit:'ml'};
+ if(unit==='cl')return {amount:amount*10,unit:'ml'};
+ if(/^(l|liter|liters|litre|litres)$/.test(unit))return {amount,unit:'liter'};
+ if(/^(pcs|piece|pieces|stuk|stuks)$/.test(unit))return {amount,unit:'stuks'};
+ return null;
+}
+async function lookupBarcode(){let code=$('pbarcode').value.trim();if(!code)return alert('Vul eerst een barcode in.');setBarcodeStatus('Product wordt opgezocht…');try{let r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json');let j=await r.json();if(j.status===1){const p=j.product||{};const dutchName=(p.product_name_nl||p.product_name||'').trim();$('pname').value=dutchName||p.product_name_en||'';$('pimage').value=p.image_front_url||p.image_front_small_url||'';const parsedQuantity=parseOFFQuantity(p.quantity);if(parsedQuantity){$('pamount').value=parsedQuantity.amount;$('punit').value=parsedQuantity.unit;}renderProductImage();updateProductFields();setBarcodeStatus($('pname').value?'Product gevonden. Naam, foto en beschikbare inhoud zijn ingevuld. Controleer de gegevens en vul zelf je voorraadhoeveelheid in.':'Barcode gevonden, maar er is geen productnaam beschikbaar. Vul deze zelf in.');}else setBarcodeStatus('Geen product gevonden. Vul de gegevens handmatig in.',true)}catch(e){setBarcodeStatus('Barcode opzoeken lukt niet. Controleer je internetverbinding.',true)}}
 $('productForm').addEventListener('submit',e=>{e.preventDefault();stopBarcodeScanner();const notApplicable=$('pexpiryNA').checked;const expiry=notApplicable?'NVT':parseExpiryDisplay($('pexpiryDisplay').value);if(!notApplicable&&!expiry){alert('Vul een geldige datum in als dd/mm/jjjj, of vink N.v.t. aan.');$('pexpiryDisplay').focus();return;}$('pexpiry').value=notApplicable?'':expiry;let p={id:editingId||crypto.randomUUID(),name:$('pname').value.trim(),category:$('pcat').value,quantity:+$('pqty').value,amount:+$('pamount').value,unit:$('punit').value,expiry:expiry,location:$('plocation').value,image:$('pimage').value.trim()};if(editingId){const i=data.products.findIndex(x=>x.id===editingId);if(i>=0)data.products[i]=p;else data.products.unshift(p);editingId=null}else data.products.unshift(p);$('productForm').reset();$('pqty').value=1;$('pamount').value=400;$('pexpiryDisplay').value='';$('pexpiry').value='';$('pexpiryNA').checked=false;$('productSubmit').textContent='Toevoegen';$('pimage').value='';updateProductFields();renderProductImage();const destination=productReturnScreen||'voorraad';save();show(destination);if(destination==='detail'&&detailType)openDetail(detailType);if(destination==='eten')renderFood()});
 function edit(id){let p=data.products.find(x=>x.id===id);if(!p)return;productReturnScreen=document.querySelector('.screen.active')?.id||'voorraad';editingId=id;currentCategory=resolvedProductCategory(p);$('pname').value=p.name;$('pcat').value=resolvedProductCategory(p);$('pqty').value=p.quantity;$('pamount').value=p.amount;$('punit').value=p.unit;$('pexpiry').value=/^\d{4}-\d{2}-\d{2}$/.test(String(p.expiry||''))?p.expiry:'';$('pexpiryNA').checked=p.expiry==='NVT';syncExpiryDisplay();$('plocation').value=p.location;$('pimage').value=p.image||'';$('productSubmit').textContent='Opslaan';updateProductFields();renderProductImage();show('product')}
 function del(id){if(confirm('Product verwijderen?')){data.products=data.products.filter(p=>p.id!==id);save();const active=document.querySelector('.screen.active')?.id;if(active==='detail'&&detailType)openDetail(detailType);else if(active==='eten')renderFood()}}
