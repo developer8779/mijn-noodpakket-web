@@ -122,8 +122,8 @@ function adviceItemPresent(item){
   const itemCategory=norm(item.category);
   const isFoodItem=item.name==='Lang houdbaar eten'&&['groenten','peulvruchten','pasta, rijst & granen','soepen','conserven','fruit','vlees','vis','maaltijden'].some(x=>productCategory===norm(x));
   if(!isFoodItem&&productCategory!==itemCategory)return false;
-  const name=norm(p.name);
-  return item.keys.some(k=>name.includes(norm(k)));
+  const hay=norm(p.name+' '+p.category);
+  return item.keys.some(k=>hay.includes(norm(k)));
  });
 }
 function adviceCompletion(){const items=adviceGroups.flatMap(g=>g.items).filter(i=>!i.optional);const waterRatio=Math.min(1,waterLiters()/waterTarget());return Math.round((waterRatio+items.filter(adviceItemPresent).length)/(items.length+1)*100)}
@@ -131,10 +131,15 @@ function fmtNumber(n){return Number(n.toFixed(2)).toLocaleString('nl-NL',{maximu
 function formatDate(value){if(!value)return '—';const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:value}
 function formatMonth(value){const [y,m]=value.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
 function categorySummaries(){
+ const groupByTitle=title=>adviceGroups.find(g=>g.title===title);
  const all=[
   {key:'water',title:'Water',icon:'💧'},
-  {key:'eten',title:'Eten & drinken',icon:'🍴'},
-  ...adviceGroups.slice(1).map((g,index)=>({key:['licht','ehbo','hygiene','warmte','geld'][index],title:g.title,icon:g.icon,group:g}))
+  {key:'eten',title:'Eten & drinken',icon:'🍴',group:groupByTitle('Eten & drinken')},
+  {key:'ehbo',title:'EHBO & gezondheid',icon:'🩹',group:groupByTitle('EHBO & gezondheid')},
+  {key:'licht',title:'Licht & communicatie',icon:'🔦',group:groupByTitle('Licht & communicatie')},
+  {key:'hygiene',title:'Hygiëne',icon:'🧼',group:groupByTitle('Hygiëne')},
+  {key:'warmte',title:'Warmte & veiligheid',icon:'🧯',group:groupByTitle('Warmte & veiligheid')},
+  {key:'geld',title:'Geld, documenten & persoonlijke spullen',icon:'📄',group:groupByTitle('Geld, documenten & persoonlijke spullen')}
  ];
  return all.map(c=>{
   const ps=data.products.filter(p=>categoryMatches(p,c.key));
@@ -207,7 +212,7 @@ function removeLocationAt(i){const loc=data.locations[i];if(!loc)return;if(data.
 function openDetail(type){
  detailType=type;
  if(type==='eten'){currentCategory='Groenten';show('eten');return;}
- const config={water:['Water','water','Water'],ehbo:['EHBO & medicijnen','ehbo','EHBO'],licht:['Licht & communicatie','licht','Licht & communicatie'],hygiene:['Hygiëne','hygiene','Hygiëne']};
+ const config={water:['Water','water','Water'],ehbo:['EHBO & gezondheid','ehbo','EHBO'],licht:['Licht & communicatie','licht','Licht & communicatie'],hygiene:['Hygiëne','hygiene','Hygiëne'],warmte:['Warmte & veiligheid','warmte','Warmte & veiligheid'],geld:['Geld, documenten & persoonlijke spullen','geld','Geld & documenten']};
  const [title,key,category]=config[type]||config.hygiene;currentCategory=category;$('detailTitle').textContent=title;
  const products=data.products.filter(p=>categoryMatches(p,key));
  $('detailContent').innerHTML='<div class="card"><h3>Jouw voorraad ('+products.length+' producten)</h3>'+(products.length?products.map(p=>'<div class="listrow"><div class="thumb">'+productIcon(p)+'</div><div class="grow"><strong>'+esc(p.name)+'</strong><small>'+p.quantity+' × '+fmtNumber(Number(p.amount)||0)+' '+esc(p.unit)+' · '+esc(p.location)+'</small></div><div class="mini-actions"><button class="btn secondary" onclick="edit('+JSON.stringify(String(p.id))+')">Wijzig</button><button class="btn danger" onclick="del('+JSON.stringify(String(p.id))+')">Verwijder</button></div></div>').join(''):'<p class="muted">Er zijn nog geen producten in dit onderdeel. Voeg hier je eerste product toe; de categorie wordt automatisch '+esc(category)+'.</p>')+'</div>';
