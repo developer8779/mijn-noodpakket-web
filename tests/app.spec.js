@@ -27,7 +27,7 @@ test('hoofdnavigatie en instellingenroute werken',async({page})=>{
  await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click(); await expect(page.locator('#overzicht')).toHaveClass(/active/);
 });
 test('categoriekaarten openen juiste voorraad',async({page})=>{
- for(const [i,title,item] of [[0,'Water','Drinkwater'],[2,'EHBO & medicijnen','Pleisterset'],[3,'Licht & communicatie','Zaklamp'],[4,'Hygiëne','Zeep']]){
+ for(const [i,title,item] of [[0,'Water','Drinkwater'],[2,'EHBO & gezondheid','Pleisterset'],[3,'Licht & communicatie','Zaklamp'],[4,'Hygiëne','Zeep']]){
   await page.locator('#homeCategories .card').nth(i).click(); await expect(page.locator('#detailTitle')).toHaveText(title); await expect(page.locator('#detailContent')).toContainText(item); await page.locator('#detail .back').click();
  }
 });
@@ -63,7 +63,7 @@ test('overzichtscategorieen openen de juiste voorraad en kiezen de juiste produc
  const cases=[
   {index:0,title:'Water',product:'Drinkwater',category:'Water'},
   {index:1,screen:'eten',product:'Pasta',category:'Groenten'},
-  {index:2,title:'EHBO & medicijnen',product:'Pleisterset',category:'EHBO'},
+  {index:2,title:'EHBO & gezondheid',product:'Pleisterset',category:'EHBO'},
   {index:3,title:'Licht & communicatie',product:'Zaklamp',category:'Licht & communicatie'},
   {index:4,title:'Hygiëne',product:'Zeep',category:'Hygiëne'}
  ];
