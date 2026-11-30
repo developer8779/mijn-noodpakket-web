@@ -57,3 +57,57 @@ test('Info en Tips tabs wisselen',async({page})=>{
  await page.getByRole('button',{name:'Productinfo'}).click(); await expect(page.locator('#productInfoContent')).toContainText('Drinkwater');
  await page.getByRole('button',{name:'Tips',exact:true}).click(); await expect(page.locator('#tipsContent')).toContainText('3 liter water');
 });
+
+
+test('overzichtscategorieen openen de juiste voorraad en kiezen de juiste productcategorie',async({page})=>{
+ const cases=[
+  {index:0,title:'Water',product:'Drinkwater',category:'Water'},
+  {index:1,screen:'eten',product:'Pasta',category:'Groenten'},
+  {index:2,title:'EHBO & medicijnen',product:'Pleisterset',category:'EHBO'},
+  {index:3,title:'Licht & communicatie',product:'Zaklamp',category:'Licht & communicatie'},
+  {index:4,title:'Hygiëne',product:'Zeep',category:'Hygiëne'}
+ ];
+ for(const c of cases){
+  await page.locator('#homeCategories .card').nth(c.index).click();
+  if(c.screen){await expect(page.locator('#eten')).toHaveClass(/active/);await expect(page.locator('#foodList')).toContainText(c.product);await page.locator('#eten .btn.block').click();}
+  else {await expect(page.locator('#detailTitle')).toHaveText(c.title);await expect(page.locator('#detailContent')).toContainText(c.product);await page.locator('#detail .btn.block').click();}
+  await expect(page.locator('#pcat')).toHaveValue(c.category);
+  await page.locator('#product .back').click();
+  await page.locator('#overzicht').waitFor({state:'visible'}).catch(()=>{});
+ }
+});
+
+test('decimale inhoud en Nederlandse datumnotatie worden correct getoond',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Voorraad'}).click();
+ await page.getByRole('button',{name:/Product toevoegen/}).click();
+ await page.locator('#pname').fill('Waterfles test');
+ await page.locator('#pcat').selectOption({label:'Water'});
+ await page.locator('#pamount').fill('1.25');
+ await page.locator('#punit').selectOption({label:'liter'});
+ await page.locator('#pexpiry').fill('2028-05-09');
+ await page.locator('#productForm button[type=submit]').click();
+ await expect(page.locator('#inventoryList')).toContainText('09-05-2028');
+ await expect(page.locator('#inventoryList')).toContainText('1.25 liter');
+});
+
+test('houdbaarheidsmaanden klappen uit met producten en Nederlandse datums',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Houdbaarheid'}).click();
+ await page.getByRole('button',{name:'Alles'}).click();
+ const month=page.getByRole('button',{name:/december 2027/i});
+ await expect(month).toBeVisible();
+ await month.click();
+ await expect(page.locator('#expiryMonths')).toContainText('Drinkwater');
+ await expect(page.locator('#expiryMonths')).toContainText('01-12-2027');
+});
+
+test('gezinssamenstelling kan worden aangepast en opgeslagen',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await expect(page.getByRole('button',{name:'Gezin opslaan'})).toBeVisible();
+ await page.locator('#adults').fill('4');
+ await page.locator('#children').fill('3');
+ await page.getByRole('button',{name:/Gezin opslaan/}).click();
+ await page.reload();
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await expect(page.locator('#adults')).toHaveValue('4');
+ await expect(page.locator('#children')).toHaveValue('3');
+});
