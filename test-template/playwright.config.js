@@ -31,7 +31,7 @@ module.exports = defineConfig({
     },
   ],
   // Pas dit startcommando aan de techniek van de nieuwe app aan.
-  // Voorbeeld Vite: 'npm run dev -- --host 127.0.0.1'
+  // Voorbeeld Vite: 'npm run dev -- --host 127.0.0.1 --port 4173'
   webServer: process.env.CI || process.env.START_TEST_SERVER
     ? {
         command: process.env.START_TEST_SERVER || 'npm run dev -- --host 127.0.0.1',
