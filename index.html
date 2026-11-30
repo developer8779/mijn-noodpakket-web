@@ -281,11 +281,11 @@ function parseOFFQuantity(value){
  if(!value)return null;
  const s=String(value).toLowerCase().replace(/,/g,'.').replace(/\s+/g,' ').trim();
  const unitPattern='(kg|kilograms?|g|gr|grams?|ml|millilit(?:er|re)s?|cl|l|lit(?:er|re)s?|pcs|pieces?|stuks?)';
- let m=s.match(new RegExp('^(\d+(?:\.\d+)?)\s*(?:x|×)\s*(\d+(?:\.\d+)?)\s*'+unitPattern+'\b','i'));
+ let m=s.match(new RegExp('^(\\d+(?:\\.\\d+)?)\\s*(?:x|×)\\s*(\\d+(?:\\.\\d+)?)\\s*'+unitPattern+'\\b','i'));
  let amount,unit;
  if(m){amount=Number(m[1])*Number(m[2]);unit=m[3]}
  else{
-  m=s.match(new RegExp('^(\d+(?:\.\d+)?)\s*'+unitPattern+'\b','i'));
+  m=s.match(new RegExp('^(\\d+(?:\\.\\d+)?)\\s*'+unitPattern+'\\b','i'));
   if(!m)return null;
   amount=Number(m[1]);unit=m[2];
  }
