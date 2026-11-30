@@ -20,7 +20,7 @@ test('zichtbare knoppen hebben actie en viewport loopt niet horizontaal over',as
  const d=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth})); expect(d.s).toBeLessThanOrEqual(d.w);
 });
 test('hoofdnavigatie en instellingenroute werken',async({page})=>{
- for(const [label,heading] of [['Checklist','Checklist'],['Voorraad','Mijn voorraad'],['Houdbaarheid','Houdbaarheid'],['Meer','Instellingen']]){
+ for(const [label,heading] of [['Benodigdheden','Benodigdheden'],['Voorraad','Mijn voorraad'],['Houdbaarheid','Houdbaarheid'],['Meer','Instellingen']]){
   await page.locator('nav.bottom button').filter({hasText:label}).click(); await expect(page.locator('.screen.active h2')).toHaveText(heading);
  }
  await page.locator('header .right').click(); await expect(page.locator('#instellingen')).toHaveClass(/active/);
@@ -111,4 +111,48 @@ test('gezinssamenstelling kan worden aangepast en opgeslagen',async({page})=>{
  await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
  await expect(page.locator('#adults')).toHaveValue('4');
  await expect(page.locator('#children')).toHaveValue('3');
+});
+
+test('waterdoel wordt berekend per huishouden en op basis van liters',async({page})=>{
+ await expect(page.locator('#waterCount')).toContainText('3 / 27 liter');
+ await expect(page.locator('#waterRemaining')).toContainText('24 liter');
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await page.locator('#adults').fill('3'); await page.locator('#children').fill('2');
+ await page.getByRole('button',{name:'Gezin opslaan'}).click();
+ await page.locator('nav.bottom button').filter({hasText:'Mijn noodpakket'}).click();
+ await expect(page.locator('#waterCount')).toContainText('3 / 45 liter');
+ await expect(page.locator('#waterRemaining')).toContainText('42 liter');
+ await page.getByRole('button',{name:/Drinkwater toevoegen/}).click();
+ await expect(page.locator('#pname')).toHaveValue('Drinkwater');
+ await expect(page.locator('#pcat')).toHaveValue('Water');
+ await page.locator('#pqty').fill('2'); await page.locator('#pamount').fill('1.5');
+ await page.locator('#pexpiry').fill('2028-08-01');
+ await page.locator('#productForm button[type=submit]').click();
+ await expect(page.locator('#waterCount')).toContainText('6 / 45 liter');
+});
+
+test('Benodigdheden herkennen voorraad en vullen ontbrekend product gericht in',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ await expect(page.locator('.screen.active h2')).toHaveText('Benodigdheden');
+ const lightGroup=page.locator('#checklistItems .card').filter({hasText:'Radio op batterijen of opwindbaar'});
+ await expect(lightGroup).toContainText('Zaklamp');
+ await expect(lightGroup.locator('.listrow').filter({hasText:'Zaklamp'})).toContainText('Aanwezig');
+ const radioRow=lightGroup.locator('.listrow').filter({hasText:'Radio op batterijen of opwindbaar'});
+ await radioRow.getByRole('button',{name:/Toevoegen/}).click();
+ await expect(page.locator('#pname')).toHaveValue('Radio op batterijen of opwindbaar');
+ await expect(page.locator('#pcat')).toHaveValue('Licht & communicatie');
+ await page.locator('#pexpiry').fill('2028-08-01');
+ await page.locator('#productForm button[type=submit]').click();
+ await page.locator('nav.bottom button').filter({hasText:'Benodigdheden'}).click();
+ await expect(page.locator('#checklistItems')).toContainText('Radio op batterijen of opwindbaar');
+ const savedRadio=page.locator('#checklistItems .listrow').filter({hasText:'Radio op batterijen of opwindbaar'});
+ await expect(savedRadio).toContainText('Aanwezig');
+});
+
+test('boodschappenlijst toont alleen actuele tekorten uit de advieslijst',async({page})=>{
+ await page.locator('nav.bottom button').filter({hasText:'Meer'}).click();
+ await page.getByRole('button',{name:/Boodschappenlijst openen/}).click();
+ await expect(page.locator('#shoppingList')).toContainText('Drinkwater: nog 24 liter');
+ await expect(page.locator('#shoppingList')).toContainText('Radio op batterijen of opwindbaar');
+ await expect(page.locator('#shoppingList')).not.toContainText('Water (min. 18 liter)');
 });
