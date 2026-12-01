@@ -2,6 +2,9 @@ package nl.noodwijzer.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.os.Build
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -53,6 +56,7 @@ class MainActivity : Activity() {
         webView.settings.useWideViewPort = true
 
         webView.addJavascriptInterface(AndroidBackupBridge(), "AndroidBackup")
+        webView.addJavascriptInterface(AndroidNotificationsBridge(), "AndroidNotifications")
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -118,6 +122,9 @@ class MainActivity : Activity() {
         }
 
         setContentView(webView)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+        }
         if (savedInstanceState == null) {
             webView.loadUrl(websiteUrl)
         } else {
@@ -145,6 +152,31 @@ class MainActivity : Activity() {
         }
     }
 
+
+
+    private inner class AndroidNotificationsBridge {
+        @JavascriptInterface
+        fun syncExpiryNotifications(json: String) {
+            try {
+                getSharedPreferences("noodwijzer_notifications", MODE_PRIVATE)
+                    .edit().putString("expiry_products", json).apply()
+                val intent = Intent(this@MainActivity, ExpiryNotificationReceiver::class.java)
+                val pending = PendingIntent.getBroadcast(
+                    this@MainActivity, 2001, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val alarm = getSystemService(ALARM_SERVICE) as AlarmManager
+                alarm.setInexactRepeating(
+                    AlarmManager.RTC_WAKEUP,
+                    System.currentTimeMillis() + 60_000L,
+                    AlarmManager.INTERVAL_DAY,
+                    pending
+                )
+            } catch (_: Exception) {
+                // Notifications are optional; inventory saving must continue to work.
+            }
+        }
+    }
 
     private inner class AndroidBackupBridge {
         @JavascriptInterface
@@ -213,5 +245,6 @@ class MainActivity : Activity() {
     companion object {
         private const val FILE_CHOOSER_REQUEST = 1001
         private const val CAMERA_PERMISSION_REQUEST = 1002
+        private const val NOTIFICATION_PERMISSION_REQUEST = 1003
     }
 }
