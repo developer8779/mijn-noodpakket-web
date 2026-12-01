@@ -1,7 +1,9 @@
 package nl.noodwijzer.app
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -9,6 +11,7 @@ import android.view.View
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.PermissionRequest
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -17,6 +20,7 @@ import android.widget.FrameLayout
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingCameraRequest: PermissionRequest? = null
     private val websiteUrl = "https://developer8779.github.io/mijn-noodpakket-web/"
 
     @Suppress("DEPRECATION")
@@ -62,6 +66,25 @@ class MainActivity : Activity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                runOnUiThread {
+                    val cameraResources = request.resources.filter {
+                        it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                    }.toTypedArray()
+                    if (request.origin.host == "developer8779.github.io" && cameraResources.isNotEmpty()) {
+                        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            request.grant(cameraResources)
+                        } else {
+                            pendingCameraRequest?.deny()
+                            pendingCameraRequest = request
+                            requestPermissions(arrayOf(Manifest.permission.CAMERA), CAMERA_PERMISSION_REQUEST)
+                        }
+                    } else {
+                        request.deny()
+                    }
+                }
+            }
+
             override fun onShowFileChooser(
                 view: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,
@@ -95,6 +118,26 @@ class MainActivity : Activity() {
         }
     }
 
+    @Deprecated("Deprecated in Android API; retained for WebView camera permission compatibility")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == CAMERA_PERMISSION_REQUEST) {
+            val request = pendingCameraRequest
+            pendingCameraRequest = null
+            if (request != null) {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+                } else {
+                    request.deny()
+                }
+            }
+        }
+    }
+
     @Deprecated("Deprecated in Android API; retained for WebView file chooser compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -125,11 +168,14 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         fileChooserCallback?.onReceiveValue(null)
+        pendingCameraRequest?.deny()
+        pendingCameraRequest = null
         webView.destroy()
         super.onDestroy()
     }
 
     companion object {
         private const val FILE_CHOOSER_REQUEST = 1001
+        private const val CAMERA_PERMISSION_REQUEST = 1002
     }
 }
