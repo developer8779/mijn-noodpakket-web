@@ -355,4 +355,5 @@ function exportData(){const json=JSON.stringify(data,null,2);if(window.AndroidBa
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.locations))throw Error();data=x;save();alert('Back-up hersteld.')}catch(err){alert('Dit back-upbestand is niet geldig.')}};r.readAsText(f)}
 data.products=data.products.map(p=>({...p,category:resolvedProductCategory(p)}));
 render();
+if(window.AndroidNotifications&&typeof window.AndroidNotifications.syncExpiryNotifications==='function'){try{window.AndroidNotifications.syncExpiryNotifications(JSON.stringify(data.preferences?.notifications===false?[]:data.products.filter(p=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(p.expiry||''))).map(p=>({id:String(p.id),name:String(p.name),expiry:p.expiry}))));}catch(e){}}
 </script></body></html>
