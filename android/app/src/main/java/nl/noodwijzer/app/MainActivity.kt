@@ -2,13 +2,16 @@ package nl.noodwijzer.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.PermissionRequest
@@ -16,6 +19,8 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
+import android.provider.MediaStore
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -46,6 +51,8 @@ class MainActivity : Activity() {
         webView.settings.setSupportMultipleWindows(false)
         webView.settings.loadWithOverviewMode = true
         webView.settings.useWideViewPort = true
+
+        webView.addJavascriptInterface(AndroidBackupBridge(), "AndroidBackup")
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -134,6 +141,35 @@ class MainActivity : Activity() {
                 } else {
                     request.deny()
                 }
+            }
+        }
+    }
+
+
+    private inner class AndroidBackupBridge {
+        @JavascriptInterface
+        fun saveBackup(json: String): Boolean {
+            return try {
+                val filename = "mijn-noodpakket-backup-${System.currentTimeMillis()}.json"
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, filename)
+                    put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Kon geen bestand aanmaken")
+                contentResolver.openOutputStream(uri)?.use { output ->
+                    output.write(json.toByteArray(Charsets.UTF_8))
+                } ?: throw IllegalStateException("Kon bestand niet opslaan")
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "Back-up opgeslagen in Downloads", Toast.LENGTH_LONG).show()
+                }
+                true
+            } catch (error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "Back-up opslaan mislukt: ${error.message}", Toast.LENGTH_LONG).show()
+                }
+                false
             }
         }
     }
