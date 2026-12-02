@@ -184,25 +184,48 @@ class MainActivity : Activity() {
     private inner class AndroidBackupBridge {
         @JavascriptInterface
         fun saveBackup(json: String): Boolean {
+            var backupUri: Uri? = null
             return try {
-                val filename = "mijn-noodpakket-backup-${System.currentTimeMillis()}.json"
-                val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, filename)
-                    put(MediaStore.Downloads.MIME_TYPE, "application/json")
-                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    throw IllegalStateException("Back-ups naar Downloads vereisen Android 10 of hoger")
                 }
-                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("Kon geen bestand aanmaken")
-                contentResolver.openOutputStream(uri)?.use { output ->
-                    output.write(json.toByteArray(Charsets.UTF_8))
-                } ?: throw IllegalStateException("Kon bestand niet opslaan")
+                if (json.isBlank()) {
+                    throw IllegalArgumentException("Er zijn geen gegevens om op te slaan")
+                }
+
+                val filename = "noodwijzer-backup-${System.currentTimeMillis()}.json"
+                val bytes = json.toByteArray(Charsets.UTF_8)
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                backupUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Android kon geen bestand in Downloads aanmaken")
+
+                contentResolver.openOutputStream(backupUri!!, "w")?.use { output ->
+                    output.write(bytes)
+                    output.flush()
+                } ?: throw IllegalStateException("Android kon het back-upbestand niet openen")
+
+                val published = ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }
+                if (contentResolver.update(backupUri!!, published, null, null) != 1) {
+                    throw IllegalStateException("Het back-upbestand kon niet worden afgerond")
+                }
+
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "Back-up opgeslagen in Downloads", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Back-up opgeslagen in Downloads: $filename", Toast.LENGTH_LONG).show()
                 }
                 true
             } catch (error: Exception) {
+                backupUri?.let { uri ->
+                    try { contentResolver.delete(uri, null, null) } catch (_: Exception) {}
+                }
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "Back-up opslaan mislukt: ${error.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Back-up opslaan mislukt: ${error.message ?: "onbekende fout"}", Toast.LENGTH_LONG).show()
                 }
                 false
             }
