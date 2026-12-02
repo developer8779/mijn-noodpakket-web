@@ -25,6 +25,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
 import android.provider.MediaStore
+import java.util.Calendar
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -169,9 +170,18 @@ class MainActivity : Activity() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
                 val alarm = getSystemService(ALARM_SERVICE) as AlarmManager
+                val firstNotification = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 9)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                    if (timeInMillis <= System.currentTimeMillis()) {
+                        add(Calendar.DAY_OF_YEAR, 1)
+                    }
+                }.timeInMillis
                 alarm.setInexactRepeating(
                     AlarmManager.RTC_WAKEUP,
-                    System.currentTimeMillis() + 60_000L,
+                    firstNotification,
                     AlarmManager.INTERVAL_DAY,
                     pending
                 )
