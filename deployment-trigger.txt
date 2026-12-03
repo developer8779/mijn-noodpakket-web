@@ -4,3 +4,4 @@ Retry deployment for the latest website changes.
 Barcode scanner and weight improvements deployment.
 Automatic barcode quantity fill disabled.
 Product quantity barcode field enabled.
+Toothpaste checklist matching deployment.
