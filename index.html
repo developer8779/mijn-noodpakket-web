@@ -106,7 +106,7 @@ const seed={family:{adults:2,children:1},locations:['Voorraadkast','Garage','Aut
 let data;let editingId=null;let currentCategory='';let selectedProductIds=[];let inventorySelectionMode=false;let inventoryLongPressTimer=null;let inventorySuppressClick=false;let expiryOpenMonth=null;let detailType=null;let productReturnScreen='voorraad';try{data=JSON.parse(localStorage.getItem(KEY))||seed}catch(e){data=seed}data.family=data.family||{adults:2,children:1};data.family.hasBaby=!!data.family.hasBaby;data.family.hasPets=!!data.family.hasPets;data.preferences=data.preferences||{notifications:true,reminder:true};if(![3,8].includes(Number(data.preferences.selfRelianceDays)))data.preferences.selfRelianceDays=3;data.shoppingChecked=data.shoppingChecked||[];data.shoppingRemoved=data.shoppingRemoved||[];data.shoppingCheckedKeys=data.shoppingCheckedKeys||[];data.shoppingHiddenKeys=data.shoppingHiddenKeys||[];data.extraChecked=data.extraChecked||[];data.extras=data.extras||[];data.locations=data.locations||seed.locations;data.products=data.products||[];
 const $=id=>document.getElementById(id), icons={'Peulvruchten':'🥫','Groenten':'🥬','Pasta, rijst & granen':'🍝','Soepen':'🍲','Water':'💧','EHBO':'🩹','Hygiëne':'🧼','Overig':'📦','Warmte & veiligheid':'🧯','Gereedschap':'🛠️','Documenten':'📄','Contant geld':'💶','Contant geld':'💶'};
 function save(){data.products=data.products.map(p=>({...p,category:resolvedProductCategory(p)}));localStorage.setItem(KEY,JSON.stringify(data));if(window.AndroidNotifications&&typeof window.AndroidNotifications.syncExpiryNotifications==='function'){try{const expiring=data.preferences?.notifications===false?[]:data.products.filter(p=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(p.expiry||''))).map(p=>({id:String(p.id),name:String(p.name),expiry:p.expiry}));window.AndroidNotifications.syncExpiryNotifications(JSON.stringify(expiring));}catch(e){}}render()}
-function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));render();window.scrollTo(0,0)}
+function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===id));render(id);window.scrollTo(0,0)}
 function cancelProduct(){stopBarcodeScanner();editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;if($('pcalories'))$('pcalories').value='';$('pexpiryDisplay').value='';$('pexpiry').value='';$('pexpiryNA').checked=false;$('productSubmit').textContent='Toevoegen';$('pimage').value='';updateProductFields();renderProductImage();show(productReturnScreen||'voorraad')}
 function norm(s){return String(s||'').toLocaleLowerCase('nl-NL').normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function resolvedProductCategory(p){
@@ -256,12 +256,40 @@ function canonicalCategory(category){const c=norm(category);if(['groenten','peul
 function showProductForCategory(category){currentCategory=canonicalCategory(category||'');editingId=null;$('productForm').reset();$('pqty').value=1;$('pamount').value=400;$('pcalories').value='';$('pcat').value=currentCategory;$('pimage').value='';$('productSubmit').textContent='Toevoegen';updateProductFields();renderProductImage();show('product')}
 function showProductForCurrentCategory(){showProductForCategory(currentCategory)}
 function pct(){return adviceCompletion()}
-function render(){const p=pct();$('percent').textContent=p+'%';$('mainMeter').style.setProperty('--pct',p+'%');if($('adults'))$('adults').value=data.family.adults;if($('children'))$('children').value=data.family.children;renderChildrenAges();if($('hasBaby'))$('hasBaby').checked=!!data.family.hasBaby;if($('hasPets'))$('hasPets').checked=!!data.family.hasPets;if($('selfRelianceDays'))$('selfRelianceDays').value=String(selfRelianceDays());if($('periodSummary'))$('periodSummary').textContent='Je persoonlijke voorbereiding voor '+selfRelianceDays()+' dagen zelfredzaamheid';if($('checklistPeriodSummary'))$('checklistPeriodSummary').textContent='De benodigdheden voor '+selfRelianceDays()+' dagen zelfredzaamheid. De app vergelijkt deze benodigdheden met je eigen voorraad.';if($('prefNotifications'))$('prefNotifications').checked=data.preferences.notifications!==false;if($('prefReminder'))$('prefReminder').checked=data.preferences.reminder!==false;if($('familySummary'))$('familySummary').innerHTML='👨‍👩‍👧 <strong>'+data.family.adults+' volwassenen · '+data.family.children+' kinderen</strong>';
-const summaries=categorySummaries();
-$('homeCategories').innerHTML=summaries.map(c=>'<div class="card metric" role="button" tabindex="0" style="cursor:pointer" onclick="openDetail(\''+c.key+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openDetail(\''+c.key+'\')"><span class="emoji">'+c.icon+'</span><div class="info"><strong>'+c.title+'</strong><small>'+c.summary+'</small></div><b>'+c.percent+' ›</b></div>').join('');
-const selectedLocation=$('plocation').value;$('plocation').innerHTML=data.locations.map(l=>'<option>'+esc(l)+'</option>').join('');if(data.locations.includes(selectedLocation))$('plocation').value=selectedLocation;
-$('locations').innerHTML=data.locations.map((l,i)=>'<div class="listrow">⌂ <div class="grow">'+esc(l)+'</div><div class="mini-actions"><button class="btn secondary" onclick="editLocation('+i+')">Wijzig</button><button class="btn danger" onclick="removeLocationAt('+i+')">Verwijder</button></div></div>').join('');
-renderInventory();renderFood();renderChecklist();renderExpiry('soon');renderShopping();$('extras').innerHTML=data.extras.map((x,i)=>'<div class="listrow"><input type="checkbox" class="check" '+(data.extraChecked.includes(i)?'checked':'')+' onchange="toggleExtra('+i+',this.checked)"> <div class="grow '+(data.extraChecked.includes(i)?'done':'')+'">'+esc(x)+'</div><button class="btn danger" onclick="removeExtra('+i+')">×</button></div>').join('');
+function render(screenId){
+ const activeId=screenId||document.querySelector('.screen.active')?.id||'overzicht';
+ const p=pct();
+ if($('percent'))$('percent').textContent=p+'%';
+ if($('mainMeter'))$('mainMeter').style.setProperty('--pct',p+'%');
+ if($('adults'))$('adults').value=data.family.adults;
+ if($('children'))$('children').value=data.family.children;
+ if(activeId==='instellingen'||!screenId){
+  renderChildrenAges();
+  if($('hasBaby'))$('hasBaby').checked=!!data.family.hasBaby;
+  if($('hasPets'))$('hasPets').checked=!!data.family.hasPets;
+  if($('selfRelianceDays'))$('selfRelianceDays').value=String(selfRelianceDays());
+  if($('prefNotifications'))$('prefNotifications').checked=data.preferences.notifications!==false;
+  if($('prefReminder'))$('prefReminder').checked=data.preferences.reminder!==false;
+  $('locations').innerHTML=data.locations.map((l,i)=>'<div class="listrow">⌂ <div class="grow">'+esc(l)+'</div><div class="mini-actions"><button class="btn secondary" onclick="editLocation('+i+')">Wijzig</button><button class="btn danger" onclick="removeLocationAt('+i+')">Verwijder</button></div></div>').join('');
+  $('extras').innerHTML=data.extras.map((x,i)=>'<div class="listrow"><input type="checkbox" class="check" '+(data.extraChecked.includes(i)?'checked':'')+' onchange="toggleExtra('+i+',this.checked)"> <div class="grow '+(data.extraChecked.includes(i)?'done':'')+'">'+esc(x)+'</div><button class="btn danger" onclick="removeExtra('+i+')">×</button></div>').join('');
+ }
+ if(activeId==='overzicht'||!screenId){
+  if($('periodSummary'))$('periodSummary').textContent='Je persoonlijke voorbereiding voor '+selfRelianceDays()+' dagen zelfredzaamheid';
+  if($('checklistPeriodSummary'))$('checklistPeriodSummary').textContent='De benodigdheden voor '+selfRelianceDays()+' dagen zelfredzaamheid. De app vergelijkt deze benodigdheden met je eigen voorraad.';
+  if($('familySummary'))$('familySummary').innerHTML='👨‍👩‍👧 <strong>'+data.family.adults+' volwassenen · '+data.family.children+' kinderen</strong>';
+  const summaries=categorySummaries();
+  $('homeCategories').innerHTML=summaries.map(c=>'<div class="card metric" role="button" tabindex="0" style="cursor:pointer" onclick="openDetail(\\''+c.key+'\\')" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\')openDetail(\\''+c.key+'\\')"><span class="emoji">'+c.icon+'</span><div class="info"><strong>'+c.title+'</strong><small>'+c.summary+'</small></div><b>'+c.percent+' ›</b></div>').join('');
+ }
+ if(activeId==='product'||!screenId){
+  const selectedLocation=$('plocation').value;
+  $('plocation').innerHTML=data.locations.map(l=>'<option>'+esc(l)+'</option>').join('');
+  if(data.locations.includes(selectedLocation))$('plocation').value=selectedLocation;
+ }
+ if(activeId==='voorraad'||!screenId)renderInventory();
+ if(activeId==='eten'||!screenId)renderFood();
+ if(activeId==='checklist'||!screenId)renderChecklist();
+ if(activeId==='houdbaarheid'||!screenId)renderExpiry('soon');
+ if(activeId==='boodschappen'||!screenId)renderShopping();
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function jsArg(s){return "'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'";}
