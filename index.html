@@ -278,7 +278,7 @@ function render(screenId){
   if($('checklistPeriodSummary'))$('checklistPeriodSummary').textContent='De benodigdheden voor '+selfRelianceDays()+' dagen zelfredzaamheid. De app vergelijkt deze benodigdheden met je eigen voorraad.';
   if($('familySummary'))$('familySummary').innerHTML='👨‍👩‍👧 <strong>'+data.family.adults+' volwassenen · '+data.family.children+' kinderen</strong>';
   const summaries=categorySummaries();
-  $('homeCategories').innerHTML=summaries.map(c=>'<div class="card metric" role="button" tabindex="0" style="cursor:pointer" onclick="openDetail(\\''+c.key+'\\')" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\')openDetail(\\''+c.key+'\\')"><span class="emoji">'+c.icon+'</span><div class="info"><strong>'+c.title+'</strong><small>'+c.summary+'</small></div><b>'+c.percent+' ›</b></div>').join('');
+  $('homeCategories').innerHTML=summaries.map(c=>'<div class="card metric" role="button" tabindex="0" style="cursor:pointer" onclick="openDetail(&quot;'+c.key+'&quot;)" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;)openDetail(&quot;'+c.key+'&quot;)"><span class="emoji">'+c.icon+'</span><div class="info"><strong>'+c.title+'</strong><small>'+c.summary+'</small></div><b>'+c.percent+' ›</b></div>').join('');
  }
  if(activeId==='product'||!screenId){
   const selectedLocation=$('plocation').value;
