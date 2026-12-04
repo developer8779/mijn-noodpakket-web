@@ -40,7 +40,7 @@ class ExpiryNotificationReceiver : BroadcastReceiver() {
                 val product = products.optJSONObject(i) ?: continue
                 val expiry = runCatching { LocalDate.parse(product.optString("expiry")) }.getOrNull() ?: continue
                 val days = ChronoUnit.DAYS.between(today, expiry)
-                if (days in 0..14) {
+                if (days in 0L..reminderDays.toLong()) {
                     val name = product.optString("name", "Product")
                     val whenText = if (days == 0L) "vandaag" else "over " + days + " dagen"
                     soon.add(name + " (" + whenText + ")")
