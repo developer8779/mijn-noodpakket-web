@@ -31,22 +31,55 @@ class ExpiryNotificationReceiver : BroadcastReceiver() {
         }
 
         try {
-            val json = context.getSharedPreferences("noodwijzer_notifications", Context.MODE_PRIVATE)
-                .getString("expiry_products", "[]") ?: "[]"
+            val prefs = context.getSharedPreferences("noodwijzer_notifications", Context.MODE_PRIVATE)
+            val json = prefs.getString("expiry_products", "[]") ?: "[]"
             val products = JSONArray(json)
             val today = LocalDate.now()
-            val soon = mutableListOf<String>()
+            val reminderDays = prefs.getInt("expiry_reminder_days", 30).coerceIn(1, 365)
+            val sentJson = runCatching { org.json.JSONObject(prefs.getString("expiry_sent_milestones", "{}") ?: "{}") }
+                .getOrDefault(org.json.JSONObject())
+            val dueNow = mutableListOf<String>()
+            val activeKeys = mutableSetOf<String>()
+
             for (i in 0 until products.length()) {
                 val product = products.optJSONObject(i) ?: continue
-                val expiry = runCatching { LocalDate.parse(product.optString("expiry")) }.getOrNull() ?: continue
+                val expiryText = product.optString("expiry")
+                val expiry = runCatching { LocalDate.parse(expiryText) }.getOrNull() ?: continue
                 val days = ChronoUnit.DAYS.between(today, expiry)
-                if (days in 0L..reminderDays.toLong()) {
-                    val name = product.optString("name", "Product")
-                    val whenText = if (days == 0L) "vandaag" else "over " + days + " dagen"
-                    soon.add(name + " (" + whenText + ")")
+                if (days < 0L) continue
+
+                val name = product.optString("name", "Product").ifBlank { "Product" }
+                val id = product.optString("id").takeIf { it.isNotBlank() && it != "null" }
+                val key = id ?: "$name|$expiryText"
+                activeKeys.add(key)
+                val sent = sentJson.optJSONArray(key) ?: JSONArray()
+                val sentSet = (0 until sent.length()).map { sent.optString(it) }.toMutableSet()
+                val milestones = listOf("period:$reminderDays" to reminderDays, "14" to 14, "7" to 7, "1" to 1)
+                    .distinctBy { it.first }
+                val newlyReached = milestones.filter { (milestone, threshold) ->
+                    days <= threshold.toLong() && milestone !in sentSet
+                }
+                if (newlyReached.isNotEmpty()) {
+                    newlyReached.forEach { sentSet.add(it.first) }
+                    val updated = JSONArray()
+                    sentSet.forEach { updated.put(it) }
+                    sentJson.put(key, updated)
+                    val whenText = if (days == 0L) "vandaag" else "over $days dagen"
+                    dueNow.add("$name ($whenText)")
                 }
             }
-            if (soon.isEmpty()) {
+
+            // Remove reminder history for products that are no longer in the inventory.
+            val iterator = sentJson.keys()
+            val staleKeys = mutableListOf<String>()
+            while (iterator.hasNext()) {
+                val key = iterator.next()
+                if (key !in activeKeys) staleKeys.add(key)
+            }
+            staleKeys.forEach { sentJson.remove(it) }
+            prefs.edit().putString("expiry_sent_milestones", sentJson.toString()).apply()
+
+            if (dueNow.isEmpty()) {
                 manager.cancel(3001)
                 return
             }
@@ -55,14 +88,14 @@ class ExpiryNotificationReceiver : BroadcastReceiver() {
                 context, 3001, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val body = soon.take(3).joinToString(", ") + if (soon.size > 3) " en " + (soon.size - 3) + " andere" else ""
+            val body = dueNow.take(3).joinToString(", ") + if (dueNow.size > 3) " en " + (dueNow.size - 3) + " andere" else ""
             val notification = if (Build.VERSION.SDK_INT >= 26) {
                 Notification.Builder(context, channelId)
             } else {
                 @Suppress("DEPRECATION")
                 Notification.Builder(context)
             }.setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(if (soon.size == 1) "Product verloopt bijna" else soon.size.toString() + " producten verlopen bijna")
+                .setContentTitle(if (dueNow.size == 1) "Product verloopt bijna" else dueNow.size.toString() + " producten verlopen bijna")
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
                 .setContentIntent(openApp)
