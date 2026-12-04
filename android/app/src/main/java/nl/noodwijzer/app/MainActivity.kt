@@ -160,10 +160,10 @@ class MainActivity : Activity() {
 
     private inner class AndroidNotificationsBridge {
         @JavascriptInterface
-        fun syncExpiryNotifications(json: String) {
+        fun syncExpiryNotifications(json: String, reminderDays: Int) {
             try {
                 getSharedPreferences("noodwijzer_notifications", MODE_PRIVATE)
-                    .edit().putString("expiry_products", json).apply()
+                    .edit().putString("expiry_products", json).putInt("expiry_reminder_days", reminderDays.coerceIn(1, 365)).apply()
                 ExpiryAlarmScheduler.schedule(this@MainActivity)
             } catch (_: Exception) {
                 // Notifications are optional; inventory saving must continue to work.
