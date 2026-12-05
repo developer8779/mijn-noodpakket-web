@@ -193,12 +193,8 @@ class MainActivity : Activity() {
                     this@MainActivity, 3002, Intent(this@MainActivity, MainActivity::class.java),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                val notification = if (Build.VERSION.SDK_INT >= 26) {
-                    android.app.Notification.Builder(this@MainActivity, channelId)
-                } else {
-                    @Suppress("DEPRECATION")
-                    android.app.Notification.Builder(this@MainActivity)
-                }.setSmallIcon(android.R.drawable.ic_dialog_info)
+                val notification = android.app.Notification.Builder(this@MainActivity, channelId)
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
                     .setContentTitle("Testmelding NoodWijzer")
                     .setContentText("Meldingen werken op dit toestel.")
                     .setContentIntent(openApp)
