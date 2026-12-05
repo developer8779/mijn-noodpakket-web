@@ -169,6 +169,71 @@ class MainActivity : Activity() {
                 // Notifications are optional; inventory saving must continue to work.
             }
         }
+
+        @JavascriptInterface
+        fun testExpiryNotification(): String {
+            return try {
+                val manager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+                val channelId = "expiry_reminders"
+                if (Build.VERSION.SDK_INT >= 26) {
+                    manager.createNotificationChannel(
+                        android.app.NotificationChannel(channelId, "Houdbaarheidsmeldingen", android.app.NotificationManager.IMPORTANCE_DEFAULT).apply {
+                            description = "Waarschuwingen wanneer producten bijna verlopen"
+                        }
+                    )
+                }
+                if (!manager.areNotificationsEnabled()) return """{"ok":false,"reason":"disabled"}"""
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    return """{"ok":false,"reason":"permission"}"""
+                }
+                if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(channelId)?.importance == android.app.NotificationManager.IMPORTANCE_NONE) {
+                    return """{"ok":false,"reason":"channel"}"""
+                }
+                val openApp = PendingIntent.getActivity(
+                    this@MainActivity, 3002, Intent(this@MainActivity, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val notification = if (Build.VERSION.SDK_INT >= 26) {
+                    android.app.Notification.Builder(this@MainActivity, channelId)
+                } else {
+                    @Suppress("DEPRECATION")
+                    android.app.Notification.Builder(this@MainActivity)
+                }.setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle("Testmelding NoodWijzer")
+                    .setContentText("Meldingen werken op dit toestel.")
+                    .setContentIntent(openApp)
+                    .setAutoCancel(true)
+                    .build()
+                manager.notify(3002, notification)
+                """{"ok":true}"""
+            } catch (error: Exception) {
+                """{"ok":false,"reason":"error","detail":${org.json.JSONObject.quote(error.message ?: "onbekende fout")}}"""
+            }
+        }
+
+        @JavascriptInterface
+        fun getExpiryNotificationDiagnostics(): String {
+            return try {
+                val manager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
+                val channel = if (Build.VERSION.SDK_INT >= 26) manager.getNotificationChannel("expiry_reminders") else null
+                val pending = PendingIntent.getBroadcast(
+                    this@MainActivity, 2001,
+                    Intent(this@MainActivity, ExpiryNotificationReceiver::class.java),
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                val prefs = getSharedPreferences("noodwijzer_notifications", MODE_PRIVATE)
+                val products = runCatching { org.json.JSONArray(prefs.getString("expiry_products", "[]") ?: "[]").length() }.getOrDefault(0)
+                org.json.JSONObject().put("notificationsEnabled", manager.areNotificationsEnabled())
+                    .put("permissionGranted", Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+                    .put("channelEnabled", channel == null || channel.importance != android.app.NotificationManager.IMPORTANCE_NONE)
+                    .put("alarmScheduled", pending != null)
+                    .put("productsSynced", products)
+                    .put("reminderDays", prefs.getInt("expiry_reminder_days", 30))
+                    .toString()
+            } catch (error: Exception) {
+                org.json.JSONObject().put("error", error.message ?: "onbekende fout").toString()
+            }
+        }
     }
 
     private inner class AndroidBackupBridge {
