@@ -16,6 +16,9 @@ import java.time.temporal.ChronoUnit
 
 class ExpiryNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        // Keep the next daily check scheduled even if notification permission is currently off.
+        ExpiryAlarmScheduler.scheduleNext(context)
+
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
